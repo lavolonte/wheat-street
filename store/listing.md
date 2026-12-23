@@ -20,7 +20,7 @@ Spend what you earn to:
 - Load the trading boat with strawberries, grapes and juice
 - Dress up your farmer and adopt a farm dog
 
-Watch out for the goose. It steals from your basket and runs, so chase it down! Keep an eye on your cows too, because the UFO likes to borrow them.
+Watch out for the goose. It steals from your basket and runs, so chase it down! Keep an eye on your cows too, because the UFO likes to borrow them. Mind the banana peels, meet the chicken that ate too much, and start a dance party with the whole farm.
 
 Beat 15 quick stages and win up to three stars on each.
 

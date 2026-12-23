@@ -267,6 +267,20 @@ export function goose() { // wears a robber's mask, in case anyone was unsure
   for (const x of [-0.09, 0.09]) k.ball(0.05, '#fff', x, 1.25, 0.52, 1, 1, 0.6, 7).ball(0.026, '#2c2230', x, 1.25, 0.55, 1, 1, 0.6, 6);
   return k.mesh();
 }
+export const peel = () => {
+  const k = kit().cyl(0.05, 0.1, 0.16, '#8a6a2e', 0, 0.2, 0, 0, 0, 0, 7);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; k.soft(0.17, 0.06, 0.5, 0.03, i % 2 ? '#ffe04a' : '#f7cf32', Math.sin(a) * 0.24, 0.1, Math.cos(a) * 0.24, 0.35, a, 0); }
+  return k.mesh();
+};
+export function disco() {
+  const g = new THREE.Group(), ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 2), new THREE.MeshPhongMaterial({ color: '#dfe6f5', flatShading: true, shininess: 90, specular: '#ffffff' }));
+  ball.position.y = 4.3; ball.castShadow = true;
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 8), new THREE.MeshLambertMaterial({ color: '#4a2540' })); cord.position.y = 8.9;
+  const spots = ['#ff5a7a', '#5cb8f0', '#ffd34a', '#7ddb5a', '#c77de0', '#ff8b2b', '#43e0d0', '#ff8fe0'].map((c, i) => {
+    const s = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false })); s.position.y = 0.04 + i * 0.002; s.renderOrder = 1; g.add(s); return s;
+  });
+  g.add(ball, cord); return { g, ball, spots };
+}
 export function ufo() {
   const g = new THREE.Group(), k = kit();
   k.ball(1.7, '#b9c6dd', 0, 0, 0, 1, 0.2, 1, 22).cyl(0.8, 1.1, 0.3, '#8fa0c4', 0, 0.3, 0, 0, 0, 0, 18).cyl(0.75, 0.5, 0.3, '#6f7fa8', 0, -0.32, 0, 0, 0, 0, 16);

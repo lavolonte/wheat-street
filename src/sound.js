@@ -42,6 +42,10 @@ export const sfx = {
   pop(n = 0) { if (limit('pop', 35)) tone(330 * 2 ** (Math.min(n, 30) / 24), 0.09, 'sine', 0.22, 0, out, 1.5); },
   coin() { if (limit('coin', 45)) { tone(1050, 0.08, 'square', 0.05); tone(1570, 0.16, 'square', 0.05, 0.05); } },
   pay() { if (limit('pay', 60)) tone(620, 0.06, 'triangle', 0.18, 0, out, 0.8); },
+  slip() { tone(1300, 0.55, 'sine', 0.22, 0, out, 0.25); tone(110, 0.16, 'triangle', 0.4, 0.62, out, 0.5); },
+  grow() { tone(180, 0.9, 'sawtooth', 0.07, 0, out, 4); },
+  stomp() { if (limit('stomp', 180)) tone(75, 0.2, 'triangle', 0.6, 0, out, 0.5); },
+  deflate() { for (let i = 0; i < 8; i++) tone(520 - i * 45, 0.1, 'sawtooth', 0.06, i * 0.08, out, i % 2 ? 1.3 : 0.7); },
   honk() { if (limit('honk', 350)) { tone(392, 0.2, 'sawtooth', 0.1, 0, out, 0.72); tone(466, 0.18, 'square', 0.035, 0.01, out, 0.72); } },
   toot() { if (limit('toot', 900)) [0, 0.09, 0.17, 0.27].forEach((t, i) => tone(120 - i * 9, 0.13, 'sawtooth', 0.09, t, out, 0.7)); },
   ufo() { if (limit('ufo', 800)) for (let i = 0; i < 9; i++) tone(i % 2 ? 880 : 640, 0.17, 'sine', 0.09, i * 0.15, out, i % 2 ? 0.75 : 1.35); },
@@ -56,13 +60,13 @@ export const sfx = {
 // A quiet plucked loop over four chords.
 const CH = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]];
 const PAT = [0, 2, 1, 2, 0, 2, 1, -1];
-export function music() {
+export function music(party = false) { // quicker when everyone is dancing
   if (!ctx || !sound.on || ctx.state !== 'running') return;
   if (nextNote < ctx.currentTime) nextNote = ctx.currentTime + 0.05;
   while (nextNote < ctx.currentTime + 0.2) {
     const c = CH[(stepNo >> 4) % 4], p = PAT[stepNo % 8], at = nextNote - ctx.currentTime;
     if (stepNo % 8 === 0) tone(130.8 * 2 ** (c[0] / 12), 0.7, 'triangle', 0.7, at, musicGain);
     if (p >= 0) tone(523.3 * 2 ** (c[p] / 12), 0.28, 'triangle', 0.32, at, musicGain);
-    stepNo++; nextNote += 0.22;
+    stepNo++; nextNote += party ? 0.14 : 0.22;
   }
 }

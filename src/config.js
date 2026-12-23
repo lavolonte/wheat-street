@@ -75,19 +75,25 @@ export const OUTFITS = [
 ];
 // The goose steals from your basket and runs. `speed` is a share of your own, so you can always catch it.
 export const GOOSE = { every: [55, 95], steal: 6, speed: 0.8, time: 15 };
+export const PEEL = { every: [50, 90] };
+export const MEGA = { every: [95, 160], time: 9, size: 3.4 }; // the chicken that ate too much
 export const UFO = { every: [110, 190] };
 export const JOKES = {
-  customer: ['I only came for the queue.', 'Is this wheat or a wig?', 'My other cart is a tractor.', 'I am on a seafood diet. I see food.', 'Do you take buttons?', 'I will eat this in the car.', 'Is the goose for sale?', 'My cat asked me to come.', 'I forgot my shopping list. Again.', 'Nice hat. Is it bread?', 'One day I will buy a salad.', 'I walked here backwards.'],
-  helper: ['I was told there would be naps.', 'My back has a back ache.', 'I named this one Gerald.', 'Boss, the corn is listening.', 'I love my job. Mostly lunch.', 'Do not tell the goose I am here.', 'Is it Friday yet?', 'I am outstanding in my field.', 'I can carry nine. Not ten.'],
+  customer: ['I am three ducks in a coat.', 'Can I pay in hugs?', 'My tractor is double parked.', 'I came for bread. I stayed for the goose.', 'Who ordered the banana peel?', 'I am not an alien. Beep.', 'This queue is my best friend.', 'I only came for the queue.', 'Is this wheat or a wig?', 'My other cart is a tractor.', 'I am on a seafood diet. I see food.', 'Do you take buttons?', 'I will eat this in the car.', 'Is the goose for sale?', 'My cat asked me to come.', 'I forgot my shopping list. Again.', 'Nice hat. Is it bread?', 'One day I will buy a salad.', 'I walked here backwards.'],
+  helper: ['I put my hat on backwards. Twice.', 'The mill goes round. So do I.', 'I speak fluent chicken.', 'My sickle is called Susan.', 'I was told there would be naps.', 'My back has a back ache.', 'I named this one Gerald.', 'Boss, the corn is listening.', 'I love my job. Mostly lunch.', 'Do not tell the goose I am here.', 'Is it Friday yet?', 'I am outstanding in my field.', 'I can carry nine. Not ten.'],
   egg: ['Bawk to work!', 'Why did I cross the road?', 'I came first. Not the egg.', 'You are egg-stra late.', 'Shoo, goose!', 'Who took my egg?!'],
   milk: ['Moo-ve it!', 'I am in a good moo-d.', 'That was not me.', 'Pardon me.', 'I have seen things. Up there.', 'Got hay?'],
+  slip: ['I meant to do that.', 'Ten out of ten landing.', 'Who put the floor there?', 'My dignity! It rolled away.', 'Nobody saw that. Right?'],
+  mega: ['I FEEL AMAZING!', 'WHO IS THE BIG CHICKEN NOW?', 'I ATE TOO MUCH CORN!', 'FEAR MY BEAK!'],
+  shrunk: ['Aww. Small again.', 'Was I scary?', 'Excuse that egg.'],
+  dance: ['This is my song!', 'Watch my hips!', 'Who gave the cows rhythm?', 'Boogie!', 'I learned this from a goose.'],
   dog: ['Who is a good boy? ME!', 'I buried your keys.', 'Sniff sniff. Goose.', 'Ball? Ball? Ball?'],
   steal: ['HONK! Mine now!', 'Honk honk, silly!', 'Finders keepers! HONK!'],
   dodge: ['Too slow!', 'Nope! Honk!', 'Missed me!'],
   caught: ['Fine. Take it.', 'You will hear from my lawyer.', 'I was just holding it for you.', 'Honk... sorry.'],
   escaped: ['The goose got away! Honk.', 'Goose 1, farmer 0.'],
   back: ['They had very cold hands.', 'I want a window seat next time.', 'They asked for a selfie.', 'Best holiday ever.'],
-  title: ['Cut it, stack it, sell it.', 'Warning: contains goose.', 'Now with 100% more goose.', 'The cows know something.'],
+  title: ['Cut it, stack it, sell it.', 'Warning: contains goose.', 'Now with 100% more goose.', 'The cows know something.', 'Mind the banana peel.', 'No chickens were embarrassed. Much.'],
 };
 export const DOG = { cost: 1500, speed: 7.5, digEvery: [28, 45] };
 export const BAKE_TIME = 1.6;

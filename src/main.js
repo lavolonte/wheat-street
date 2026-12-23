@@ -2,7 +2,7 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, UFO, JOKES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, PEEL, MEGA, UFO, JOKES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
@@ -154,7 +154,7 @@ function burst(x, y, z, cols, n = 5, power = 1) {
   for (let i = 0; i < n && chaff.length < 260; i++) chaff.push({ x, y, z, vx: rand(-2, 2) * power, vy: rand(2, 4.5) * power, vz: rand(-2, 2) * power, r: rand(0, 6), t: 0, c: cols[i % cols.length], s: rand(0.7, 1.4) });
 }
 // Sends one item through the air. `to` is a function, so it can chase a moving target.
-function fly(type, from, to, dur, done, arc = 1.6) { flying.push({ type, from: { ...from }, to, dur, done, arc, t: 0, r: rand(0, 6) }); }
+function fly(type, from, to, dur, done, arc = 1.6, size = 1) { flying.push({ size, type, from: { ...from }, to, dur, done, arc, t: 0, r: rand(0, 6) }); }
 
 // ================= crops =================
 const wind = { time: { value: 0 }, who: { value: new THREE.Vector3() } };
@@ -435,8 +435,9 @@ function animalStep(a, dt) {
   else if (a.t <= 0) { const h = A.home; a.to = { x: rand(h[0], h[2]), z: rand(h[1], h[3]) }; }
 }
 function drawAnimal(a, dt) {
-  a.m.visible = !a.gone; if (a.moving) a.hop += dt * (a.k === 'egg' ? 16 : 8);
-  a.m.position.set(a.x, a.moving ? Math.abs(Math.sin(a.hop)) * (a.k === 'egg' ? 0.1 : 0.05) : 0, a.z);
+  a.m.visible = !a.gone; if (a.moving) a.hop += dt * (a.big > 1 ? 7 : a.k === 'egg' ? 16 : 8);
+  if (a.k === 'egg') a.m.scale.setScalar(1.25 * (1 + (a.big || 0)));
+  a.m.position.set(a.x, a.moving ? Math.abs(Math.sin(a.hop)) * (a.k === 'egg' ? 0.1 + (a.big || 0) * 0.2 : 0.05) : 0, a.z);
   a.m.rotation.set(a.mode === 'eat' ? (a.k === 'egg' ? 0.35 + Math.sin(a.t * 16) * 0.25 : 0.16 + Math.sin(a.t * 9) * 0.05) : 0, a.dir, a.moving ? Math.sin(a.hop) * 0.05 : 0);
   if (a.lift > 0) { a.m.position.y = a.lift; a.m.rotation.set(Math.sin(clock * 3) * 0.25, a.dir + clock * 2.5, 0.2); }
 }
@@ -456,6 +457,11 @@ const LOOKS = [
   { shirt: '#43c59e', pants: '#4b5a78', hair: '#3a2a28' }, { shirt: '#ffb03a', pants: '#6a4a3a', hair: '#8a4a2a', skin: '#a86c48' },
   { shirt: '#5cb8f0', pants: '#e9d7b0', hair: '#1f1b22', skin: '#8d5a3c', skirt: true }, { shirt: '#ff8fa8', pants: '#3f6f8a', hair: '#c9c1c4', hat: '#8fd0c8', band: '#fff' },
 ];
+// Nobody here is suspicious.
+LOOKS.splice(2, 0, { shirt: '#9fb2d8', pants: '#4b5a78', hair: '#7ddb5a', skin: '#7ddb5a', hat: '#ffe08a', band: '#7b3f6b' });
+LOOKS.splice(5, 0, { ...OUTFITS.find(o => o.id === 'chicken').look });
+LOOKS.splice(8, 0, { ...OUTFITS.find(o => o.id === 'banana').look });
+LOOKS.splice(10, 0, { ...OUTFITS.find(o => o.id === 'pumpkin').look });
 const people = [], spare = [];
 const oneOf = a => a[Math.random() * a.length | 0];
 function wants() {
@@ -610,6 +616,66 @@ function drawGoose(dt) {
   let y = 0.95; for (const t of g.carry) { put(t, g.x - Math.sin(g.dir) * 0.2, y + GOODS[t].h / 2 + Math.abs(Math.sin(g.hop)) * 0.14, g.z - Math.cos(g.dir) * 0.2, g.dir, 0.85); y += GOODS[t].h * 0.85; }
 }
 
+// ---- banana peel: somebody keeps dropping them in the yard ----
+const peel = { m: model.peel(), x: 0, z: 0, on: false, t: 25 };
+peel.m.visible = false; peel.m.scale.setScalar(1.3); scene.add(peel.m);
+function peelStep(dt) {
+  const p = peel; if (stage || !playing) { p.m.visible = p.on = false; return; }
+  if (!p.on) {
+    if ((p.t -= dt) > 0 || !S.lv.helper || look) return;
+    for (let i = 0; i < 12 && !p.on; i++) {
+      const q = { x: rand(-5, 5), z: rand(-4, 3.6) };
+      if (!walkable(q.x, q.z) || dist(q, hero) < 2.5 || Object.keys(PADS).some(id => padOpen(id) && over(q, PADS[id], 1.9)) || Object.values(SPOTS).some(s => over(q, s, 1.7))) continue;
+      Object.assign(p, q, { on: true }); p.m.visible = true; p.m.position.set(p.x, 0.02, p.z); pops.set(p.m, 0);
+    }
+    if (!p.on) p.t = 2;
+  } else if (dist(p, hero) < 0.75 && Math.hypot(hero.vx, hero.vz) > 2.5) {
+    p.on = p.m.visible = false; p.t = rand(...PEEL.every);
+    const v = Math.hypot(hero.vx, hero.vz); hero.slip = 1.25; hero.slideX = hero.vx / v * 1.25; hero.slideZ = hero.vz / v * 1.25;
+    sfx.slip(); burst(p.x, 0.4, p.z, ['#ffe04a', '#f7cf32'], 12, 1);
+    // the whole stack goes up, and (somehow) lands back on your head
+    hero.carry.splice(0).forEach((t, i) => { hero.coming++; fly(t, { x: hero.x, y: 1 + i * 0.12, z: hero.z }, backOf(hero), 1 + i * 0.022, () => { hero.coming--; hero.carry.push(t); sfx.pop(hero.carry.length); }, 4 + rand(0, 2)); });
+  }
+}
+
+// ---- the mega chicken: too much corn ----
+const mega = { t: 70, a: null, age: 0, step: 0 };
+let shake = 0;
+function megaStep(dt) {
+  const g = mega; shake = Math.max(0, shake - dt * 1.6); if (stage || !playing) return;
+  if (!g.a) {
+    if ((g.t -= dt) > 0 || !S.lv.coop || look) return;
+    g.a = herd.filter(a => a.k === 'egg' && dist(a, hero) < 6).sort((a, b) => dist(a, hero) - dist(b, hero))[0] || null; if (!g.a) { g.t = 1; return; }
+    g.age = 0; g.laid = false; sfx.grow(); return;
+  }
+  const a = g.a, A = MEGA; g.age += dt;
+  if (g.age < 1 && g.age + dt >= 1) { say(a, oneOf(JOKES.mega)); sfx.cluck(); shake = 0.6; }
+  a.big = g.age < 1 ? spring(g.age) * (A.size - 1) : g.age < A.time ? A.size - 1 : Math.max(0, (A.size - 1) * (1 - (g.age - A.time) / 0.7));
+  if (a.mode === 'roam' && !a.to) a.t = Math.min(a.t, 0.2);
+  const n = Math.floor(a.hop / Math.PI); if (a.moving && a.big > 1 && n !== g.step) { g.step = n; sfx.stomp(); shake = 0.45; burst(a.x, 0.1, a.z, ['#b9e07a', '#8cc04b'], 6, 1); }
+  if (!g.laid && g.age > A.time) {
+    g.laid = true; const v = nice(10 * tier() ** 1.7); sfx.deflate(); burst(a.x, 1.6, a.z, ['#fff', '#ffd34a', '#f1ece0'], 30, 1.8);
+    fly('egg', { x: a.x, y: 1, z: a.z }, () => ({ x: hero.x, y: 1.4, z: hero.z }), 1.1, () => { S.money += v; track('earn', '', v); hud(true); sfx.coin(); float('+' + v, hero); burst(hero.x, 1.8, hero.z, ['#ffd34a', '#fff', '#ffb03a'], 24, 1.3); }, 3.5, 2.6);
+  }
+  if (g.age > A.time + 0.7) { a.big = 0; say(a, oneOf(JOKES.shrunk)); g.a = null; g.t = rand(...A.every); }
+}
+
+// ---- dance party: stand still long enough and it spreads ----
+const disco = model.disco(); disco.g.visible = false; scene.add(disco.g);
+let dancing = false, partyT = 0;
+function groove(p, a, i) {
+  const b = clock * 9 + i * 0.4; p.g.position.y = Math.abs(Math.sin(b / 1.4)) * 0.22; p.g.rotation.y = a.dir + Math.sin(b / 2.8) * 0.9 + (Math.floor(clock / 4 + i) % 3 === 0 ? clock * 6 : 0);
+  p.armL.rotation.x = -2.5 + Math.sin(b) * 0.6; p.armR.rotation.x = -2.5 - Math.sin(b) * 0.6; p.legL.rotation.x = Math.sin(b) * 0.6; p.legR.rotation.x = -Math.sin(b) * 0.6;
+}
+function drawParty(dt) {
+  dancing = playing && !paused && hero.still > 7 && $('shop').hidden; partyT = dancing ? Math.min(1, partyT + dt * 1.5) : Math.max(0, partyT - dt * 4);
+  disco.g.visible = partyT > 0;
+  if (!disco.g.visible) return;
+  disco.g.position.set(hero.x, (1 - partyT) * 6, hero.z); disco.ball.rotation.y = clock * 1.5;
+  disco.spots.forEach((s, i) => { const a = clock * (i % 2 ? 0.9 : -0.7) + i * 0.785, r = 2 + (i % 3) * 1.2; s.position.x = Math.sin(a) * r; s.position.z = Math.cos(a) * r; s.position.y = 0.04 + i * 0.002 - disco.g.position.y; s.material.opacity = 0.55 * partyT; });
+  if (dancing && chatT > 2.5) chatT = 2.5; // chattier at parties
+}
+
 // ---- the UFO: borrows a cow, brings it back with a hat ----
 const ufo = { ...model.ufo(), mode: 'away', t: 60, cow: null, x: 0, y: 0, z: 0 };
 ufo.g.visible = false; scene.add(ufo.g);
@@ -620,7 +686,7 @@ function ufoStep(dt) {
   const start = (m, t = 0) => { u.mode = m; u.t = t; };
   if (u.mode === 'away') {
     if (u.t > 0 || !S.lv.cows || look) return;
-    u.cow = herd.find(a => a.k === 'milk' && a.mode === 'roam' && dist(a, hero) < 13); if (!u.cow) { u.t = 1; return; }
+    u.cow = herd.find(a => a.k === 'milk' && a.mode === 'roam' && dist(a, hero) < 10); if (!u.cow) { u.t = 1; return; }
     u.cow.mode = 'ufo'; Object.assign(u, { x: u.cow.x - 26, y: 13, z: u.cow.z - 12 }); u.g.visible = true; sfx.ufo(); start('in');
   } else if (u.mode === 'in') { if (glide()) { start('up'); say(c, 'Moo?'); sfx.moo(); } }
   else if (u.mode === 'up') { c.lift = u.t * 1.7; if (u.t > 2.3) { c.gone = true; sfx.ufo(); start('off'); } }
@@ -652,16 +718,16 @@ function chatStep(dt) {
   if (!playing || (chatT -= dt) > 0) return;
   chatT = rand(6, 11); const near = a => dist(a, hero) < 9;
   const who = oneOf([...people.filter(c => c.live && near(c)).map(c => [c, 'customer']), ...helpers.filter(near).map(h => [h, 'helper']), ...herd.filter(a => a.mode !== 'ufo' && near(a)).map(a => [a, a.k]), ...(S.dog && near(pup) ? [[pup, 'dog']] : [])]);
-  if (!who || said.length) return;
-  const [a, k] = who, line = oneOf(JOKES[k]); say(a, line);
+  if (!who || said.length || who[0].big) return;
+  const [a, k] = who, line = oneOf(JOKES[dancing ? 'dance' : k]); say(a, line);
   if (k === 'milk' && (line === 'Pardon me.' || line === 'That was not me.')) { sfx.toot(); burst(a.x - Math.sin(a.dir) * 0.9, 0.9, a.z - Math.cos(a.dir) * 0.9, ['#a9d873', '#8cc04b', '#d6f09a'], 16, 0.7); } else if (k === 'milk') sfx.moo(); else if (k === 'egg') sfx.cluck(); else if (k === 'dog') sfx.bark();
 }
 function drawSaid(dt) {
   for (let i = said.length - 1; i >= 0; i--) {
     const s = said[i]; s.t += dt; if (s.t > 2.9) { s.el.remove(); said.splice(i, 1); continue; }
-    vp.set(s.who.x, (s.who.p ? 2.5 : 1.7) + (s.who.lift || 0), s.who.z).project(camera);
+    vp.set(s.who.x, (s.who.p ? 2.5 : 1.7) + (s.who.lift || 0) + (s.who.big || 0) * 1.3, s.who.z).project(camera);
     const half = s.el.offsetWidth / 2 + 8, x = clamp((vp.x + 1) * W / 2, half, Math.max(half, W - half));
-    s.el.style.transform = `translate(${x}px,${(1 - vp.y) * H / 2}px) translate(-50%,-100%)`; s.el.style.opacity = Math.min(1, (2.9 - s.t) * 4);
+    s.el.style.transform = `translate(${x}px,${Math.max(172, (1 - vp.y) * H / 2)}px) translate(-50%,-100%)`; s.el.style.opacity = Math.min(1, (2.9 - s.t) * 4);
   }
 }
 
@@ -767,7 +833,12 @@ let bot = null; // set by the test script to play the game by itself
 // ================= player =================
 let actT = 0, payT = 0;
 function heroStep(dt) {
-  const w = wish(), sp = upVal('boots'), ease = 1 - Math.exp(-dt * 14), want = Math.hypot(w.x, w.z);
+  let w = wish();
+  if (hero.slip > 0) { // sliding on a banana peel: no steering
+    hero.slip -= dt; w = hero.slip > 0.45 ? { x: hero.slideX, z: hero.slideZ } : { x: 0, z: 0 };
+    if (hero.slip <= 0) { say(hero, oneOf(JOKES.slip)); const v = nice(4 * tier() ** 1.7); S.money += v; track('earn', '', v); hud(true); sfx.coin(); float('+' + v, hero); }
+  }
+  const sp = upVal('boots'), ease = 1 - Math.exp(-dt * 14), want = Math.hypot(w.x, w.z);
   hero.vx += (w.x * sp - hero.vx) * ease; hero.vz += (w.z * sp - hero.vz) * ease;
   const nx = hero.x + hero.vx * dt, nz = hero.z + hero.vz * dt;
   const trapped = !walkable(hero.x, hero.z); // a building just went up on this spot
@@ -883,7 +954,7 @@ let millT = 0, pressT = 0, clock = 0;
 function step(dt) {
   clock += dt; if (stage) stageStep(dt);
   for (const k in fields) updateField(fields[k], dt);
-  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); gooseStep(dt); ufoStep(dt); chatStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
+  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); gooseStep(dt); peelStep(dt); megaStep(dt); ufoStep(dt); chatStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
   for (const l of lanes) if (laneOpen(l)) { l.wait -= dt; if (l.wait <= 0 && l.q.length < 3) { newCustomer(l); l.wait = rand(0.7, 1.8); } }
   for (const c of people) if (c.live) customerStep(c, dt);
   if (S.lv.mill && S.hopper - landing.hopper >= 2 && S.bags < 40) { millT += dt; if (millT > MILL_TIME) { millT = 0; S.hopper -= 2; S.bags++; } }
@@ -907,13 +978,16 @@ const place = (a, p) => { p.g.position.set(a.x, 0, a.z); p.g.rotation.y = a.dir;
 function draw(dt) {
   for (const k in pools) pools[k].n = 0;
   place(hero, hero.p); drawStack(hero); drawGoose(dt); drawUfo();
-  if (playing && !paused && hero.still > 7 && $('shop').hidden) { // left alone for a while, the farmer dances
-    const p = hero.p, b = clock * 7; p.g.position.y = Math.abs(Math.sin(b)) * 0.22; p.g.rotation.y = hero.dir + Math.sin(b / 2) * 0.9 + (Math.floor(clock / 4) % 3 === 0 ? clock * 6 : 0);
-    p.armL.rotation.x = -2.5 + Math.sin(b) * 0.6; p.armR.rotation.x = -2.5 - Math.sin(b) * 0.6; p.legL.rotation.x = Math.sin(b) * 0.6; p.legR.rotation.x = -Math.sin(b) * 0.6;
-  }
+  { const g = hero.p.g, s = Math.max(0, hero.slip || 0), k = s > 0.45 ? Math.min(1, (1.25 - s) * 6) : s / 0.45; g.rotation.order = 'YXZ'; g.rotation.x = -1.45 * k; g.position.y = 0.28 * k; if (s > 0.45) g.rotation.y += (1.25 - s) * 14; }
+  drawParty(dt); if (dancing) groove(hero.p, hero, 0);
   helpers.forEach(h => { place(h, h.p); drawStack(h); });
   for (const c of people) if (c.live) { place(c, c.p); drawStack(c); }
   herd.forEach(a => drawAnimal(a, dt));
+  if (dancing) { // everyone nearby joins in
+    helpers.forEach((h, i) => { if (dist(h, hero) < 9) groove(h.p, h, i + 1); });
+    people.forEach((c, i) => { if (c.live && dist(c, hero) < 9) groove(c.p, c, i + 2); });
+    herd.forEach((a, i) => { if (a.mode !== 'ufo' && dist(a, hero) < 9) { a.m.position.y += Math.abs(Math.sin(clock * 6 + i)) * 0.4; a.m.rotation.z = Math.sin(clock * 6 + i) * 0.25; a.m.rotation.y = a.dir + Math.sin(clock * 3 + i) * 0.8; } });
+  }
   for (const t of ['bread', 'cake', 'juice']) { const k = WORKS[t]?.out || t, s = SPOTS[k]; for (let i = 0; i < S[k]; i++) put(t, s.x + (i % 2 - 0.5) * 0.72, 0.15 + (i >> 2) * GOODS[t].h, s.z + ((i % 4 >> 1) - 0.5) * 0.6); }
   ship.m.position.set(ship.x, 0.1 + Math.sin(clock * 1.6) * 0.07, 10.9); ship.m.rotation.z = Math.sin(clock * 1.3) * 0.025;
   ship.b.visible = ship.mode === 'load' && ship.got < ship.want.n;
@@ -932,7 +1006,7 @@ function draw(dt) {
   }
   for (let i = 0, n = bills(); i < n; i++) { const s = i % 9; put('cash', SPOTS.till.x + (s % 3 - 1) * 0.6, 0.06 + (i / 9 | 0) * 0.08, SPOTS.till.z + ((s / 3 | 0) - 1) * 0.38); }
   for (let i = 0; i < Math.min(S.bags, 40); i++) put('flour', SPOTS.bags.x + (i % 2 - 0.5) * 0.72, 0.14 + (i / 4 | 0) * 0.25, SPOTS.bags.z + ((i % 4 / 2 | 0) - 0.5) * 0.55);
-  for (const f of flying) { const a = f.from, b = f.to(), t = f.t; put(f.type, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * f.arc, a.z + (b.z - a.z) * t, f.r + t * 5); }
+  for (const f of flying) { const a = f.from, b = f.to(), t = f.t; put(f.type, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * f.arc, a.z + (b.z - a.z) * t, f.r + t * 5, f.size); }
   for (const k in pools) { const p = pools[k]; p.m.count = p.n; p.m.instanceMatrix.needsUpdate = true; }
   chaff.forEach((b, i) => { bits.setMatrixAt(i, m4.compose(vp.set(b.x, b.y, b.z), quat.setFromEuler(eul.set(b.r + b.t * 8, b.r, b.t * 6)), vs.setScalar(b.s * Math.min(1, (0.95 - b.t) * 4)))); bits.setColorAt(i, colr.set(b.c)); });
   bits.count = chaff.length; bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
@@ -960,6 +1034,7 @@ function draw(dt) {
   const e = 1 - Math.exp(-dt * (look ? 2.5 : 6)); focus.x += (tx - focus.x) * e; focus.z += (tz - focus.z) * e;
   const back = Math.cos(PITCH) * camDist, tall = Math.min(2.2, stackH(hero.carry) * (hero.columns ? 0.12 : 0.24));
   camera.position.set(focus.x + Math.sin(YAW) * back, 1 + tall + Math.sin(PITCH) * camDist, focus.z + Math.cos(YAW) * back);
+  if (shake > 0) camera.position.y += Math.sin(clock * 55) * shake * 0.35;
   camera.lookAt(focus.x, 1 + tall, focus.z);
   sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z)); sun.position.copy(sun.target.position).add(vp.set(-9, 26, 12));
   wind.time.value = clock; wind.who.value.set(hero.x, 0, hero.z);
@@ -1022,6 +1097,7 @@ function settings() {
   card('Paused', 'Your farm saves by itself on this device.', [
     ['Keep farming', () => closeCard(), true],
     ['Stages', () => showStages()],
+    ['Dance party!', () => { closeCard(); hero.still = 8; }],
     [`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }],
     ['Start a new farm', b => { if (!sure) { sure = true; b.textContent = 'Erase this farm and start over?'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch { /* nothing to erase */ } location.reload(); }],
   ]);
@@ -1059,6 +1135,7 @@ function resetWorld() {
   Object.assign(goose, { mode: 'away', t: rand(...GOOSE.every), carry: [] }); goose.m.visible = false;
   Object.assign(ufo, { mode: 'away', t: rand(...UFO.every), cow: null }); ufo.g.visible = false;
   for (const s of said.splice(0)) s.el.remove();
+  Object.assign(peel, { on: false, t: rand(...PEEL.every) }); peel.m.visible = false; Object.assign(mega, { a: null, t: rand(...MEGA.every) }); hero.slip = shake = 0;
   Object.assign(pup, { x: 1, z: 2, mode: 'follow', t: 6, bag: 0 });
   goal.selling = goal.extra = false; goal.taking = null; look = null; pops.clear(); shopKey = ''; tab = 'tools'; millT = pressT = bakeT = fetchT = 0;
   $('tabs').hidden = !!stage; $('shop').hidden = true; $('level').hidden = !!stage; $('quest').hidden = !stage; $('toast').hidden = true;
@@ -1150,7 +1227,7 @@ function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(raw, 0.05); last = now;
   if (manual) return;
   if (!paused) step(dt);
-  draw(dt); if (playing && !paused) music();
+  draw(dt); if (playing && !paused) music(dancing);
   if ((saveT += dt) > 4) { saveT = 0; if (playing) save(); }
   if (++frames < 400 && raw < 0.3) { slow += raw > 0.027 ? 1 : -0.5; if (slow > 60 && quality > 0.6) { quality -= 0.2; slow = 0; resize(); } if (slow < 0) slow = 0; } else if (frames >= 400) { frames = 0; slow = 0; }
 }
@@ -1160,4 +1237,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { goose, ufo, say, said, JOKES, STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { peel, mega, disco, get dancing() { return dancing; }, goose, ufo, say, said, JOKES, STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
