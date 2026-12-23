@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wheat Street</title>
+<meta name="claude:search" content="A cartoon 3D farm game called Wheat Street. Drag to run around, cut wheat into a wobbling tower on your back, sell it at the counter and spend the cash on farmhands, new crops, chickens and cows, a windmill and a fair. An idle arcade harvest game for phone or computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7cc04b">
+</head>
+<body>
+<canvas id="view" aria-label="The farm"></canvas>
+<div id="floats" aria-hidden="true"></div>
+<div id="stick" hidden><i></i></div>
+<header id="hud" hidden>
+  <div id="task" role="status"></div>
+  <div id="money" aria-label="Cash"><span id="cashIcon"></span><b id="cash">0</b></div>
+  <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+</header>
+<div id="basket" hidden><span id="basketN"></span><u><i id="basketBar"></i></u></div>
+<section id="shop" hidden aria-label="Toolshed upgrades"><h2>Toolshed</h2><div id="ups"></div></section>
+<section id="title">
+  <h1><span>Wheat</span><span>Street</span></h1>
+  <p id="blurb">Cut it, stack it, sell it.</p>
+  <button id="play" class="big">Play</button>
+</section>
+<section id="card" hidden role="dialog" aria-modal="true"><div><h2 id="cardT"></h2><p id="cardP"></p><div id="cardB"></div></div></section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

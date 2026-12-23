@@ -1,0 +1,24 @@
+# Store listing text
+
+**Name** (30 max): Wheat Street
+
+**Short description / subtitle**
+- Google Play (80 max): Cut wheat, stack it sky-high, sell it and bring an old farm back to life.
+- App Store subtitle (30 max): Harvest, stack, sell, build
+
+**Full description**
+
+Grab your sickle and get to work. Run through the field, stack the harvest on your back and sell it to the queue at the counter.
+
+Spend what you earn to:
+- Hire farmhands who harvest with you
+- Open corn and pumpkin fields
+- Raise chickens and cows for eggs and milk
+- Restore the old windmill and turn wheat into flour
+- Upgrade your basket, sickle and boots
+- Build the harvest fair
+
+One thumb to play. Works offline. No ads and no purchases.
+
+**Category**: Games > Casual (or Simulation)
+**App Store keywords** (100 max): farm,harvest,idle,arcade,wheat,stack,tycoon,relaxing,offline,barn,corn,pumpkin

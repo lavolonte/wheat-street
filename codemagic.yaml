@@ -1,0 +1,30 @@
+# Builds the iPhone/iPad app on a cloud Mac and uploads it to App Store Connect.
+# Needs: an App Store Connect API key saved in Codemagic with the name "wheat-street-key",
+# plus an iOS distribution certificate and App Store profile in Codemagic's code signing settings.
+workflows:
+  ios-app-store:
+    name: iOS App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: wheat-street-key
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.leefarm.wheatstreet
+    scripts:
+      - name: Build the game
+        script: npm ci && npm run sync
+      - name: Give this build a new number
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $((PROJECT_BUILD_NUMBER));/" ios/App/App.xcodeproj/project.pbxproj
+      - name: Sign
+        script: xcode-project use-profiles
+      - name: Build the app
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration

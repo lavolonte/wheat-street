@@ -1,0 +1,26 @@
+{
+  "name": "wheat-street",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sync": "vite build && cap sync",
+    "testbuild": "vite build --mode test --outDir .test --emptyOutDir=false --logLevel error",
+    "playtest": "npm run testbuild && node playtest.mjs",
+    "art": "npm run testbuild && node art.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@fontsource/grandstander": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
