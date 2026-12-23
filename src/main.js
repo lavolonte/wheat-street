@@ -2,7 +2,7 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
@@ -26,6 +26,7 @@ const fresh = () => ({
   xp: 0, level: 1, outfit: 'farmer', owned: { farmer: true }, dog: false, day: { date: '', streak: 0, gift: false, goals: [] }, sound: true,
 });
 let S = fresh(), saved = null, wiping = false;
+let stage = null, home = null, entered = false; // while a stage is played, S is the stage's farm and `home` is the player's own
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage unavailable */ }
 if (saved) for (const k in S) if (k in saved) S[k] = typeof S[k] === 'object' ? { ...S[k], ...saved[k] } : saved[k];
 const levelAt = xp => { let n = 1; while (n < LEVELS.max && xp >= LEVELS.xpFor(n + 1)) n++; return n; };
@@ -33,7 +34,7 @@ if (saved && !('xp' in saved)) { S.xp = S.sold + LEVELS.xp.build * Object.values
 sound.on = S.sound;
 function save() {
   if (wiping) return;
-  try { localStorage.setItem(KEY, JSON.stringify({ ...S, at: Date.now() })); } catch { /* play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...(home || S), at: entered || !saved?.at ? Date.now() : saved.at })); } catch { /* play on without saving */ }
 }
 const upVal = k => UPGRADES[k].value(S.up[k]);
 const upCost = k => Math.round(UPGRADES[k].base * UPGRADES[k].grow ** S.up[k] / 5) * 5;
@@ -216,7 +217,8 @@ function walkable(x, z) {
   const inside = r => x >= r[0] && z >= r[1] && x <= r[2] && z <= r[3];
   if (S.lv.coop && (inside([11, -18.6, 26.9, -8]) || inside([16.6, -9.5, 20.2, -6]))) return true;
   if (S.lv.cows && inside([9, -13.8, 12, -10.2])) return true;
-  if (S.lv.harbour && [[-31.5, -1.9, -26.5, 1.9], [-46.7, -6.9, -30.6, 5.85], [-40.5, -9.5, -36.5, -6], [-46.7, -21.4, -30.8, -8]].some(inside)) return true;
+  if (S.lv.harbour && S.lv.pumpkin && inside([-31.5, -1.9, -26.5, 1.9])) return true;
+  if (S.lv.harbour && [[-46.7, -6.9, -30.6, 5.85], [-40.5, -9.5, -36.5, -6], [-46.7, -21.4, -30.8, -8]].some(inside)) return true;
   if (S.lv.vines && (inside([-49.5, -1.9, -46, 1.9]) || inside([-62, -7, -47.9, 7]))) return true;
   return RECTS.some(inside) || (S.lv.corn && SIDE.corn.some(inside)) || (S.lv.pumpkin && SIDE.pumpkin.some(inside));
 }
@@ -259,7 +261,7 @@ function label(x, s, px, py, size, col = '#fff') {
 }
 const pads = {};
 for (const id in PADS) { const d = decal(2.95); d.m.position.x = PADS[id].x; d.m.position.z = PADS[id].z; d.m.visible = false; pads[id] = { id, ...PADS[id], d, drawn: null, pop: 0 }; }
-const padOpen = id => S.lv[id] < PADS[id].cost.length && PADS[id].after.every(a => S.lv[a] > 0) && (PADS[id].full || []).every(a => S.lv[a] >= PADS[a].cost.length);
+const padOpen = id => stage ? S.lv[id] < (stage.pads?.[id] || 0) && PADS[id].after.every(a => S.lv[a] > 0 || !(a in stage.pads)) : S.lv[id] < PADS[id].cost.length && PADS[id].after.every(a => S.lv[a] > 0) && (PADS[id].full || []).every(a => S.lv[a] >= PADS[a].cost.length);
 const padCost = id => PADS[id].cost[S.lv[id]];
 const padLeft = id => padCost(id) - S.paid[id];
 function drawPad(p) {
@@ -318,10 +320,10 @@ function refresh(id) {
   lanes.forEach(l => l.lock.visible = !laneOpen(l));
   bakeryM.visible = S.lv.bakery > 0; baker.g.visible = S.lv.baker > 0; pressM.visible = S.lv.press > 0; light.g.visible = S.lv.light > 0;
   for (const k of ['bake', 'bread', 'cake']) SPOTS[k].d.m.visible = S.lv.bakery > 0;
-  gates.harbour.visible = !S.lv.harbour; gates.vines.visible = !S.lv.vines;
+  gates.harbour.visible = !(S.lv.harbour && S.lv.pumpkin); gates.vines.visible = !S.lv.vines;
   while (helpers.filter(h => !h.port).length < S.lv.helper) addHelper();
   while (helpers.filter(h => h.port).length < S.lv.hands) addHelper(true);
-  $('goals').hidden = !S.lv.helper; if (id === 'helper') rollDay();
+  $('goals').hidden = !!stage || !S.lv.helper; if (id === 'helper') rollDay();
   const m = { bakery: bakeryM, baker: baker.g, press: pressM, light: light.g, hands: helpers.filter(h => h.port).at(-1)?.p.g, coop: homes.coop, cows: homes.cows, shed: shedM, mill: mill.g, fair: fair.g, cashier: cashier.g, helper: helpers.filter(h => !h.port).at(-1)?.p.g }[id];
   if (m) pops.set(m, 0);
 }
@@ -568,7 +570,7 @@ const dateOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '
 const nice = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(5, Math.round(n / p / 5) * 5 * p); };
 const giftFor = (streak, lv = tier()) => nice(45 * lv ** 1.7 * (1 + Math.min(streak, 7) / 3));
 function rollDay() {
-  const t = dateOf(new Date()); if (!S.lv.helper || t <= S.day.date) return;
+  const t = dateOf(new Date()); if (stage || !S.lv.helper || t <= S.day.date) return;
   const y = new Date(); y.setDate(y.getDate() - 1);
   const pick = list => list[Math.random() * list.length | 0], lv = tier(), crops = Object.keys(FIELDS).filter(unlocked), goods = TYPES.filter(unlocked), pay = nice(35 * lv ** 1.7);
   const c = pick(crops), g = pick(goods.length > 1 ? goods.filter(x => x !== c) : goods);
@@ -609,6 +611,7 @@ function showLevel() {
   card(`Level ${n} ${titleOf(n)}`, box, [['Back to the farm', () => closeCard(), true]]);
 }
 function track(k, t, n = 1) {
+  if (stage) { for (const g of stage.goals) if (g.k === k && (!g.t || g.t === t)) g.have = Math.min(g.n, g.have + n); return; }
   if (k !== 'earn') addXp(LEVELS.xp[k]);
   for (const g of S.day.goals) if (g.k === k && g.t === t && g.have < g.n) { g.have = Math.min(g.n, g.have + n); if (g.have >= g.n) { goalDot(); if (playing) { float('Daily goal done!', hero); sfx.build(); } } }
 }
@@ -726,7 +729,8 @@ function heroStep(dt) {
 }
 const party = ['#ff6b5e', '#ffd34a', '#43c59e', '#5cb8f0', '#fff'];
 function built(id) {
-  refresh(id); sfx.build(); addXp(LEVELS.xp.build); save();
+  refresh(id); sfx.build();
+  if (stage) { for (const g of stage.goals) if (g.k === 'build' && g.t === id) g.have = S.lv[id]; } else { addXp(LEVELS.xp.build); save(); }
   const at = { bakery: [-7.4, 4.6], harbour: [-27.4, 0], vines: [-47.3, 0], press: [-44, -5], light: [-51.5, -12], coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
   burst(at[0], 1.6, at[1], party, 34, 1.7);
   if ((id === 'coop' || id === 'cows') && S.lv[id] === 1) look = { x: 18, z: -13, t: 3 };
@@ -760,7 +764,7 @@ function goal() {
   for (const [k, ready, text] of pickups) if (S[k] >= (goal.taking === k ? 1 : ready) && n < cap - (goal.taking === k ? 0 : 5)) { goal.taking = k; return { x: SPOTS[k].x, z: SPOTS[k].z, text }; }
   goal.taking = null;
   // Once the harbour is open the farmhands look after the old farm, so point to the sea.
-  let best = null, bd = 1e9; const crops = S.lv.harbour ? ['berry', 'grape'] : ['wheat', 'corn', 'pumpkin'], inField = crops.includes(here) && S.stock[here] < STOCK_CAP - 5;
+  let best = null, bd = 1e9; const crops = stage?.crops || (S.lv.harbour ? ['berry', 'grape'] : ['wheat', 'corn', 'pumpkin']), inField = crops.includes(here) && S.stock[here] < STOCK_CAP - 5;
   for (const t of crops) if (unlocked(t) && (here === t || !inField)) for (const p of fields[t].plants) if (p.g >= 1) {
     const d = here === t ? dist(p, hero) : dist(p, GATES[t].out) + (S.stock[t] / GOODS[t].price) * 1.5 - GOODS[t].price * (S.stock[t] < 40 ? 1 : 0); if (d < bd) { bd = d; best = { x: p.x, z: p.z, text: `Harvest ${GOODS[t].name}` }; }
   }
@@ -775,7 +779,7 @@ let task = { text: '' }, taskT = 0, dayT = 0;
 // ================= the simulation =================
 let millT = 0, pressT = 0, clock = 0;
 function step(dt) {
-  clock += dt;
+  clock += dt; if (stage) stageStep(dt);
   for (const k in fields) updateField(fields[k], dt);
   heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
   for (const l of lanes) if (laneOpen(l)) { l.wait -= dt; if (l.wait <= 0 && l.q.length < 3) { newCustomer(l); l.wait = rand(0.7, 1.8); } }
@@ -907,9 +911,11 @@ function card(title, text, buttons) {
   closeCard = () => { $('card').hidden = true; paused = false; };
 }
 function settings() {
+  if (stage) return stageMenu();
   let sure = false;
   card('Paused', 'Your farm saves by itself on this device.', [
     ['Keep farming', () => closeCard(), true],
+    ['Stages', () => showStages()],
     [`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }],
     ['Start a new farm', b => { if (!sure) { sure = true; b.textContent = 'Erase this farm and start over?'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch { /* nothing to erase */ } location.reload(); }],
   ]);
@@ -917,9 +923,110 @@ function settings() {
 $('level').onclick = () => { unlock(); sfx.tap(); showLevel(); };
 $('goals').onclick = () => { unlock(); sfx.tap(); showGoals(); };
 $('gear').onclick = () => { unlock(); sfx.tap(); settings(); };
+// ================= stages =================
+const STARS_KEY = 'wheat-street-stages';
+let stars = [];
+try { stars = JSON.parse(localStorage.getItem(STARS_KEY)) || []; } catch { /* storage unavailable */ }
+const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const starsFor = (st, t) => t <= st.time[0] ? 3 : t <= st.time[1] ? 2 : 1;
+const goalText = g => g.k === 'earn' ? `Earn $${fmt(g.n)}` : g.k === 'build' ? PADS[g.t].text : `${g.k === 'cut' ? 'Harvest' : 'Sell'} ${g.n} ${GOODS[g.t].name}`;
+const goalPic = (g, px) => canvas(px, px, c => c.drawImage(pics[g.k === 'earn' ? 'cash' : g.t], 0, 0, px, px));
+function starRow(n, cls = '') {
+  const e = document.createElement('span'); e.className = 'stars ' + cls; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${n} of 3 stars`);
+  e.innerHTML = [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.300l-5.900 3.200 1.200-6.500L2.500 9.400l6.600-.9z"/></svg>`).join(''); return e;
+}
+const para = (text, cls = '') => { const e = document.createElement('p'); e.textContent = text; e.className = cls; return e; };
+const block = (...kids) => { const e = document.createElement('div'); e.className = 'facts'; e.append(...kids); return e; };
+
+// Clears everything that moves, then rebuilds the scene for whichever farm S is now.
+function resetWorld() {
+  for (const h of helpers.splice(0)) scene.remove(h.p.g);
+  for (const a of herd.splice(0)) scene.remove(a.m);
+  for (const c of people) if (c.live) { c.live = false; c.p.g.visible = false; spare.push(c); }
+  for (const l of lanes) { l.q = []; l.wait = rand(0, 1); }
+  flying = []; chaff = [];
+  for (const o of [incoming, landing, landed]) for (const k in o) o[k] = 0;
+  for (const k in fields) { fields[k].all = true; for (const p of fields[k].plants) { p.g = 1; p.by = null; } }
+  for (const k in pads) pads[k].drawn = null;
+  Object.assign(hero, { x: 0, z: 1, vx: 0, vz: 0, dir: 0, carry: [], coming: 0, cutting: 0, still: 0 });
+  Object.assign(ship, { x: -70, mode: 'in', want: null, got: 0, wait: 0, paid: 0 });
+  Object.assign(pup, { x: 1, z: 2, mode: 'follow', t: 6, bag: 0 });
+  goal.selling = goal.extra = false; goal.taking = null; look = null; pops.clear(); shopKey = ''; tab = 'tools'; millT = pressT = bakeT = fetchT = 0;
+  $('tabs').hidden = !!stage; $('shop').hidden = true; $('level').hidden = !!stage; $('quest').hidden = !stage; $('toast').hidden = true;
+  refresh(); goalDot(); hud();
+}
+let parked = null;
+function startStage(i) {
+  if (!home) { // put the player's own farm away safely: land everything in the air first
+    for (const f of flying.splice(0)) f.done();
+    S.money += pup.bag; pup.bag = 0;
+    parked = { x: hero.x, z: hero.z, dir: hero.dir, carry: hero.carry }; save(); home = S;
+  }
+  const c = STAGES[i], f = fresh();
+  S = { ...f, money: c.money || 0, sold: 100, lv: { ...f.lv, ...c.lv }, up: { ...f.up, ...c.up }, outfit: home.outfit, owned: home.owned, sound: home.sound };
+  stage = { ...c, i, t: 0, done: 0, shown: false, drawn: '', goals: c.goals.map(([k, t, n]) => ({ k, t, n, have: 0 })) };
+  resetWorld(); if (c.at) { hero.x = c.at[0]; hero.z = c.at[1]; } focus.set(hero.x, 0, hero.z);
+  $('questG').replaceChildren(...stage.goals.map(g => { const d = document.createElement('div'); d.append(goalPic(g, 64), document.createElement('b')); return d; }));
+  closeCard(); playing = true; $('title').hidden = true; $('hud').hidden = false; drawQuest();
+  toast(`Stage ${i + 1}`, stage.goals.map(goalText).join(' and '));
+}
+function leaveStage() {
+  if (home) { S = home; home = stage = null; resetWorld(); Object.assign(hero, parked); focus.set(hero.x, 0, hero.z); save(); }
+  closeCard(); if (!entered) $('play').onclick();
+}
+function drawQuest() {
+  const n = starsFor(stage, stage.t), key = [clockText(stage.t), n, ...stage.goals.map(g => g.have)].join();
+  if (key === stage.drawn) return; stage.drawn = key;
+  $('questT').textContent = clockText(stage.t); $('questS').replaceChildren(starRow(n));
+  stage.goals.forEach((g, i) => { const d = $('questG').children[i]; d.lastChild.textContent = g.k === 'build' ? (g.have ? 'Built' : 'Build it') : `${fmt(g.have)} / ${fmt(g.n)}`; d.className = g.have >= g.n ? 'ok' : ''; });
+}
+function stageStep(dt) {
+  if (stage.done) { stage.done += dt; if (stage.done > 1.4 && !stage.shown) { stage.shown = true; stageWon(); } return; }
+  stage.t += dt; drawQuest();
+  if (stage.goals.every(g => g.have >= g.n)) { stage.done = 0.01; drawQuest(); toast('Stage clear!', ''); sfx.build(); burst(hero.x, 2.2, hero.z, party, 50, 1.6); }
+}
+function stageWon() {
+  const { i, t } = stage, n = starsFor(stage, t), more = Math.max(0, n - (stars[i] || 0)), last = i === STAGES.length - 1, kids = [starRow(n, 'huge'), para(`Your time: ${clockText(t)}`)];
+  if (n < 3) kids.push(para(`Finish in ${clockText(stage.time[2 - n])} for ${n + 1} stars.`));
+  if (more) { // new stars pay out on the player's own farm
+    stars[i] = n; try { localStorage.setItem(STARS_KEY, JSON.stringify(stars)); } catch { /* play on without saving */ }
+    const mine = S; S = home; const pay = more * nice(15 * tier() ** 1.7); S.money += pay; const lv = S.level; addXp(more * LEVELS.xp.star); const up = S.level > lv; S = mine; $('toast').hidden = true; hud(); save();
+    kids.push(para(`Your farm gets $${fmt(pay)}${up ? ' and a new level' : ''}.`));
+  }
+  if (last) kids.push(para(stars.filter(s => s === 3).length === STAGES.length ? 'You have every star. Amazing!' : 'That was the last stage. Can you get every star?'));
+  card(`Stage ${i + 1} clear!`, block(...kids), [
+    last ? ['All stages', () => showStages(), true] : ['Next stage', () => showStage(i + 1), true],
+    ['Play again', () => startStage(i)], ['Back to my farm', () => leaveStage()],
+  ]);
+}
+function showStage(i) {
+  const c = STAGES[i], list = document.createElement('div'); list.className = 'goals';
+  for (const [k, t, n] of c.goals) { const g = { k, t, n }, d = document.createElement('div'), m = document.createElement('div'); m.textContent = goalText(g); d.append(goalPic(g, 96), m); list.append(d); }
+  card(`${i + 1}. ${c.name}`, block(list, para(`Finish in ${clockText(c.time[0])} for 3 stars, or ${clockText(c.time[1])} for 2.`, 'gap')), [['Start', () => startStage(i), true], ['All stages', () => showStages()]]);
+}
+function showStages() {
+  const grid = document.createElement('div'); grid.id = 'stageGrid';
+  STAGES.forEach((c, i) => {
+    const b = document.createElement('button'), open = i === 0 || stars[i - 1] > 0, n = document.createElement('b'); n.textContent = i + 1;
+    b.disabled = !open; b.setAttribute('aria-label', `Stage ${i + 1}, ${c.name}${open ? `, ${stars[i] || 0} stars` : ', locked'}`);
+    if (open && !stars[i]) b.className = 'next';
+    b.append(n, starRow(stars[i] || 0)); b.onclick = () => { sfx.tap(); showStage(i); }; grid.append(b);
+  });
+  card('Stages', grid, [stage ? ['Back to my farm', () => leaveStage(), true] : ['Close', () => closeCard(), true]]);
+}
+function stageMenu() {
+  card('Paused', `Stage ${stage.i + 1}: ${stage.name}`, [
+    ['Keep going', () => closeCard(), true],
+    ['Start again', () => startStage(stage.i)],
+    ['All stages', () => showStages()],
+    [`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = home.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }],
+    ['Back to my farm', () => leaveStage()],
+  ]);
+}
 { const c = pics.cash; $('cashIcon').append(c); }
+$('stages').onclick = () => { unlock(); sfx.tap(); showStages(); };
 $('play').onclick = () => {
-  unlock(); sfx.build(); playing = true; $('title').hidden = true; $('hud').hidden = $('level').hidden = false; hud();
+  unlock(); sfx.build(); playing = entered = true; $('title').hidden = true; $('hud').hidden = $('level').hidden = false; hud();
   const away = saved?.at ? Math.min((Date.now() - saved.at) / 1000, OFFLINE_MAX_HOURS * 3600) : 0, earned = Math.floor(away * S.lv.helper * OFFLINE_PER_HELPER);
   rollDay(); goalDot();
   if (away > 120 && earned > 0) card('Welcome back', `Your farmhands earned you $${fmt(earned)} while you were away.`, [['Collect', () => { S.money += earned; hud(true); save(); closeCard(); }, true]]);
@@ -944,4 +1051,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };

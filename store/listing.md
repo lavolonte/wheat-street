@@ -20,6 +20,8 @@ Spend what you earn to:
 - Load the trading boat with strawberries, grapes and juice
 - Dress up your farmer and adopt a farm dog
 
+Beat 15 quick stages and win up to three stars on each.
+
 Level up from Seedling to Farm legend, with new goals and a gift every day.
 
 

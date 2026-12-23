@@ -39,19 +39,42 @@ h2{margin:0;font-weight:800;font-size:27px;line-height:1.1}
 .up[disabled]{background:#e3d2b4;color:#6b4a5e;box-shadow:0 5px 0 #c9b48f;cursor:default;transform:none}
 #card{position:absolute;inset:0;display:grid;place-items:center;background:#4a254099;padding:16px}
 #card>div{width:min(400px,100%);background:var(--cream);border-radius:28px;padding:28px 22px 24px;text-align:center;box-shadow:0 8px 0 #4a254070}
+#card>div{max-height:100%;overflow-y:auto}
 #cardP{margin:10px 0 18px}
+#stages{margin-top:18px;background:var(--cream);font-weight:800;font-size:21px;padding:12px 38px 7px;border-radius:17px;box-shadow:0 5px 0 #c9b48f}
+#quest{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(72px + env(safe-area-inset-top));border-radius:22px;padding:8px 14px 8px 12px;background:var(--cream);box-shadow:0 4px 0 #4a254040;pointer-events:none}
+#quest>div:first-child{display:flex;align-items:center;gap:10px}
+#questT{font-size:20px;line-height:1;padding-top:4px;min-width:46px;font-variant-numeric:tabular-nums}
+#questS{display:flex}
+#questG div{display:flex;align-items:center;gap:7px;margin-top:4px}
+#questG canvas{width:30px;height:30px}
+#questG b{font-weight:800;padding-top:3px;font-variant-numeric:tabular-nums}
+#questG .ok b{color:var(--mint2)}
+.stars{display:inline-flex;gap:1px}
+.stars svg{width:20px;height:20px;fill:#dcc497;stroke:#dcc497;stroke-width:2;stroke-linejoin:round}
+.stars .on{fill:#ffc531;stroke:#e79a14}
+.stars.huge{gap:4px;margin:2px 0 8px}.stars.huge svg{width:66px;height:66px}.stars.huge svg:nth-child(2){transform:translateY(-8px)}
+#stageGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+#stageGrid button{height:66px;padding:6px 2px 3px;border-radius:16px;background:#fbe8c4;box-shadow:0 4px 0 #dcc497;display:grid;place-items:center}
+#stageGrid b{font-weight:800;font-size:24px;line-height:1}
+#stageGrid svg{width:15px;height:15px}
+#stageGrid .next{background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}
+#stageGrid .next svg{fill:#d24a2e;stroke:#d24a2e}
+#stageGrid button[disabled]{background:#eee0c4;box-shadow:none;color:#8d7480;cursor:default}
+#stageGrid button[disabled] .stars{visibility:hidden}
+.facts .gap{margin:12px 0 0}
 #cardB{display:grid;gap:12px}
 #cardB button{min-height:52px;border-radius:16px;padding:5px 14px 0;font-weight:800;font-size:18px;background:#eedbb8}
 #cardB button.main{background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coral2)}
 #goals{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(72px + env(safe-area-inset-top));width:48px;height:48px;border-radius:24px;padding:0;display:grid;place-items:center;background:var(--cream);box-shadow:0 4px 0 #4a254040}
 #goals.dot::after{content:"";position:absolute;right:-1px;top:-1px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid var(--cream)}
-#title:not([hidden])~#goals{display:none}
+body:has(#title:not([hidden])) #goals{display:none}
 #level{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(72px + env(safe-area-inset-top));height:48px;border-radius:24px;padding:0 16px 0 5px;display:flex;align-items:center;gap:9px;background:var(--cream);box-shadow:0 4px 0 #4a254040;text-align:left}
 #lvN{width:38px;height:38px;border-radius:50%;background:var(--mint2);color:#fff;display:grid;place-items:center;padding-top:4px;font-weight:800;font-size:19px}
 #lvT{font-size:14px;line-height:1;white-space:nowrap}
 #level u{display:block;width:84px;height:9px;border-radius:5px;background:#e0c795;overflow:hidden;margin-top:3px}
 #lvBar{display:block;height:100%;width:0;background:var(--mint)}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%) rotate(-2deg);text-align:center;color:#fff;pointer-events:none;width:92%;text-shadow:0 2px 0 var(--ink),0 0 7px var(--ink);animation:pop .35s ease-out}
+#toast{position:absolute;left:50%;top:29%;transform:translateX(-50%) rotate(-2deg);text-align:center;color:#fff;pointer-events:none;width:92%;text-shadow:0 2px 0 var(--ink),0 0 7px var(--ink);animation:pop .35s ease-out}
 #toast b{display:block;font-weight:800;font-size:56px;line-height:1;color:#ffe27a;text-shadow:0 4px 0 var(--coral2),0 0 9px var(--ink)}
 #toast span{font-weight:800;font-size:20px}
 @keyframes pop{from{scale:.4;opacity:0}70%{scale:1.1}}

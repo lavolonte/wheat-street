@@ -8,6 +8,7 @@
     "build": "vite build",
     "sync": "vite build && cap sync",
     "testbuild": "vite build --mode test --outDir .test --emptyOutDir=false --logLevel error",
+    "stagetest": "npm run testbuild && node stagetest.mjs",
     "playtest": "npm run testbuild && node playtest.mjs",
     "art": "npm run testbuild && node art.mjs"
   },

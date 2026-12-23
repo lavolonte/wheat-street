@@ -79,9 +79,30 @@ export const LEVELS = {
   max: 50, priceStep: 0.01,
   xpFor: n => Math.round(40 * (n - 1) ** 1.84),
   gift: n => Math.max(20, Math.round(3 * n ** 2.1 / 10) * 10),
-  xp: { cut: 1, sell: 1, build: 30, goal: 60 },
+  xp: { cut: 1, sell: 1, build: 30, goal: 60, star: 25 },
   titles: [[1, 'Seedling'], [5, 'Farmhand'], [10, 'Grower'], [15, 'Harvester'], [20, 'Head farmer'], [27, 'Trader'], [35, 'Harbour master'], [43, 'Land baron'], [50, 'Farm legend']],
 };
+// Stages: short levels on a separate farm. Finishing earns one star, and `time` is the
+// seconds allowed for three stars and for two. `lv`/`up` are what you start with, `pads`
+// is what you can buy (and up to which level), `crops` is where the arrow points.
+const HIRED = { cashier: 1, spot: 1 };
+export const STAGES = [
+  { name: 'First harvest', goals: [['cut', 'wheat', 80]], time: [75, 130], lv: HIRED, up: { blade: 1 } },
+  { name: 'Market day', goals: [['sell', 'wheat', 60]], time: [50, 90], lv: HIRED, up: { pack: 1, blade: 1 } },
+  { name: 'Extra hands', goals: [['earn', '', 250]], time: [95, 160], money: 40, pads: { helper: 3, cashier: 1 }, up: { pack: 1, blade: 1 } },
+  { name: 'Corn rush', goals: [['cut', 'corn', 70], ['sell', 'corn', 50]], time: [50, 90], lv: { ...HIRED, corn: 1 }, up: { pack: 1, blade: 1, boots: 1 }, crops: ['corn'] },
+  { name: 'Sharp tools', goals: [['earn', '', 700]], time: [115, 200], money: 60, lv: { ...HIRED, shed: 1, corn: 1 }, pads: { helper: 3 }, crops: ['wheat', 'corn'] },
+  { name: 'Egg run', goals: [['sell', 'egg', 30]], time: [100, 170], lv: { ...HIRED, corn: 1, coop: 2, helper: 2 }, up: { pack: 2, blade: 2, boots: 1 }, crops: ['corn'] },
+  { name: 'Flour power', goals: [['sell', 'flour', 40]], time: [150, 250], lv: { ...HIRED, mill: 1, helper: 1 }, up: { pack: 3, blade: 2, boots: 1 } },
+  { name: 'Milk round', goals: [['sell', 'milk', 18]], time: [165, 280], lv: { ...HIRED, cows: 2, helper: 2 }, up: { pack: 3, blade: 3, boots: 2 } },
+  { name: 'Pumpkin party', goals: [['cut', 'pumpkin', 90], ['sell', 'pumpkin', 60]], time: [65, 110], lv: { ...HIRED, pumpkin: 1, helper: 2 }, up: { pack: 3, blade: 3, boots: 2 }, crops: ['pumpkin'] },
+  { name: 'Grow the farm', goals: [['build', 'coop', 1]], time: [330, 500], money: 260, pads: { shed: 1, helper: 4, cashier: 1, corn: 1, coop: 1 }, up: { pack: 1, blade: 1, boots: 1 }, crops: ['wheat', 'corn'] },
+  { name: 'Fresh bread', goals: [['sell', 'bread', 30]], time: [250, 400], lv: { ...HIRED, mill: 1, bakery: 1, helper: 2 }, up: { pack: 3, blade: 3, boots: 2 } },
+  { name: 'Cake order', goals: [['sell', 'cake', 15]], time: [270, 430], money: 1500, lv: { ...HIRED, corn: 1, coop: 2, mill: 1, cows: 2, bakery: 1, baker: 1, helper: 5 }, pads: { helper: 6 }, up: { pack: 4, blade: 4, boots: 3 }, crops: ['wheat', 'corn'] },
+  { name: 'Strawberry shore', goals: [['sell', 'berry', 90]], time: [70, 120], lv: { harbour: 1 }, up: { pack: 4, blade: 4, boots: 3 }, at: [-38, 1] },
+  { name: 'Grape harvest', goals: [['sell', 'grape', 70], ['sell', 'berry', 40]], time: [120, 200], lv: { harbour: 1, vines: 1, hands: 1 }, up: { pack: 4, blade: 4, boots: 3 }, at: [-38, 1] },
+  { name: 'Juice for the sea', goals: [['sell', 'juice', 50], ['earn', '', 5000]], time: [240, 390], lv: { harbour: 1, vines: 1, press: 1, hands: 2 }, up: { pack: 5, blade: 5, boots: 4 }, at: [-38, 1], crops: ['grape'] },
+];
 export const FAIR_BONUS = 2;      // price multiplier once the fair is open
 export const OFFLINE_PER_HELPER = 0.04; // cash per second while away
 export const OFFLINE_MAX_HOURS = 2;
