@@ -28,6 +28,11 @@ export function cropGeo(type) {
     for (let i = 0; i < 5; i++) { const a = i * 1.26; k.ball(0.24, i % 2 ? '#4fa53c' : '#66bb4a', Math.cos(a) * 0.24, 0.22, Math.sin(a) * 0.24, 1, 0.75, 1, 6); }
     k.ball(0.22, '#74c854', 0, 0.38, 0, 1.1, 0.7, 1.1, 6);
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; k.ball(0.095, '#ff3f55', Math.cos(a) * 0.42, 0.3 + (i % 3) * 0.09, Math.sin(a) * 0.42, 1, 1.25, 1, 6); }
+  } else if (type === 'carrot') {
+    k.cyl(0.2, 0.15, 0.34, '#ff8b2b', 0, 0.13, 0, 0, 0, 0, 8);
+    for (let i = 0; i < 5; i++) { const a = i * 1.26; k.ball(0.1, i % 2 ? '#4fa53c' : '#74c854', Math.cos(a) * 0.14, 0.62, Math.sin(a) * 0.14, 0.9, 3.4, 0.9, 5); }
+  } else if (type === 'lolly') {
+    const c = '#ff7fa6'; k.cyl(0.05, 0.05, 0.6, '#d9a35c', 0, 0.3, 0, 0, 0, 0, 5).soft(0.52, 0.8, 0.24, 0.11, c, 0, 0.92, 0).soft(0.54, 0.24, 0.26, 0.1, '#ffd34a', 0, 0.86, 0).soft(0.54, 0.26, 0.26, 0.1, '#5cc8f0', 0, 0.62, 0).ball(0.26, '#ffffff', 0, 0.04, 0, 1.2, 0.5, 1.2, 7);
   } else if (type === 'grape') {
     k.cyl(0.05, 0.06, 1.5, WOOD2, 0, 0.75, 0, 0, 0, 0, 5).box(1.1, 0.07, 0.07, WOOD2, 0, 1.3, 0);
     for (let i = 0; i < 5; i++) k.ball(0.26, i % 2 ? '#5aa93e' : '#77bf4a', (i - 2) * 0.23, 1.36 + (i % 2) * 0.12, (i % 3 - 1) * 0.1, 1, 0.75, 1, 6);
@@ -81,6 +86,10 @@ export function itemGeo(type) {
   } else if (type === 'berry' || type === 'grape') {
     k.box(0.62, 0.17, 0.48, '#c98d55', 0, -0.02, 0).box(0.66, 0.05, 0.52, '#a8683c', 0, 0.05, 0);
     for (let i = 0; i < 6; i++) k.ball(0.105, type === 'berry' ? (i % 2 ? '#ff3f55' : '#ff5d6c') : (i % 2 ? '#8a4bc4' : '#6f36a3'), (i % 3 - 1) * 0.19, 0.11, i < 3 ? -0.11 : 0.11, 1, 1, 1, 6);
+  } else if (type === 'carrot') {
+    for (const z of [-0.17, 0, 0.17]) k.cyl(0.09, 0.02, 0.52, '#ff8b2b', 0.08, 0, z, 0, 0, HP, 7).ball(0.09, '#5fb344', -0.27, 0, z, 1.7, 0.8, 0.9, 6);
+  } else if (type === 'lolly') {
+    for (const [z, c] of [[-0.15, '#ff7fa6'], [0.15, '#5cc8f0']]) k.soft(0.42, 0.14, 0.24, 0.06, c, 0.08, 0, z).box(0.24, 0.05, 0.06, '#d9a35c', -0.23, 0, z).soft(0.12, 0.15, 0.25, 0.05, '#ffd34a', 0.05, 0, z);
   } else if (type === 'juice') {
     for (const x of [-0.17, 0.17]) k.cyl(0.13, 0.14, 0.22, '#9a4fd0', x, -0.05, 0, 0, 0, 0, 9).cyl(0.06, 0.12, 0.08, '#b57be0', x, 0.1, 0, 0, 0, 0, 9).cyl(0.07, 0.07, 0.05, '#ffd34a', x, 0.15, 0, 0, 0, 0, 8);
   } else if (type === 'pumpkin') pumpkin(k, 0.36, 0, 0, 0);
@@ -267,6 +276,56 @@ export function goose() { // wears a robber's mask, in case anyone was unsure
   for (const x of [-0.09, 0.09]) k.ball(0.05, '#fff', x, 1.25, 0.52, 1, 1, 0.6, 7).ball(0.026, '#2c2230', x, 1.25, 0.55, 1, 1, 0.6, 6);
   return k.mesh();
 }
+// ---- the wild lands ----
+export function giant() { // sits facing +z, about five metres tall
+  const g = new THREE.Group(), k = kit(), SKIN = '#f0b48a';
+  for (const s of [-1, 1]) k.soft(1.15, 1.05, 2.6, 0.4, '#5b6fb0', s * 0.85, 0.55, 1.1).soft(1.1, 1.25, 1.5, 0.35, WOOD2, s * 0.9, 0.65, 2.7).ball(0.6, SKIN, s * 1.85, 1.35, 1.0).cyl(0.42, 0.5, 1.9, '#59a14f', s * 1.75, 2.25, 0.35, -0.35, 0, s * 0.2);
+  k.ball(1.75, '#59a14f', 0, 1.9, 0, 1, 1.05, 0.9, 16).cyl(1.72, 1.72, 0.3, WOOD2, 0, 1.35, 0, 0, 0, 0, 18).soft(0.6, 0.5, 0.2, 0.08, '#ffd34a', 0, 1.35, 1.62);
+  const h = kit().ball(1.05, SKIN, 0, 0.75, 0, 1, 0.98, 0.95, 16).ball(0.27, '#e79a78', 0, 0.72, 1.0).ball(0.95, '#d9682f', 0, 0.12, 0.28, 1.02, 0.75, 0.85, 12);
+  for (const s of [-1, 1]) h.ball(0.12, '#3a2030', s * 0.38, 0.98, 0.9).ball(0.25, SKIN, s * 1.02, 0.75, 0).soft(0.42, 0.12, 0.14, 0.05, '#d9682f', s * 0.38, 1.24, 0.9, 0, 0, s * -0.15).ball(0.3, '#d9682f', s * 0.27, 0.45, 0.95, 1.2, 0.55, 0.7);
+  h.ball(0.2, '#7a2f3a', 0, 0.2, 1.05, 1.2, 0.8, 0.6).cyl(0.0, 0.95, 1.5, '#7b3f6b', 0, 2.1, -0.1, -0.15, 0, 0, 14).cyl(1.05, 1.05, 0.22, '#ffd34a', 0, 1.42, -0.02, -0.1, 0, 0, 16);
+  const head = h.mesh(); head.position.set(0, 3.55, 0.15); g.add(k.mesh(), head); return { g, head };
+}
+export function yeti() {
+  const g = new THREE.Group(), k = kit(), FUR = '#f4fbff', FUR2 = '#d6e8f5', BLUE = '#7fb4e0';
+  for (const s of [-1, 1]) k.ball(0.75, FUR2, s * 0.85, 0.5, 1.2, 0.9, 0.7, 1.5).soft(0.95, 0.4, 0.4, 0.15, BLUE, s * 0.85, 0.5, 2.25).cyl(0.42, 0.55, 2, FUR2, s * 1.65, 1.95, 0.35, -0.4, 0, s * 0.25).ball(0.45, BLUE, s * 1.9, 1.05, 0.8);
+  k.ball(1.65, FUR, 0, 1.8, 0, 1, 1.1, 0.9, 14).ball(1.05, FUR2, 0, 1.6, 0.7, 1, 1, 0.8, 12);
+  for (let i = 0; i < 12; i++) k.ball(0.42, i % 2 ? FUR : FUR2, Math.cos(i * 0.524) * 1.4, 1.0 + (i % 3) * 0.75, Math.sin(i * 0.524) * 1.2, 1, 1, 1, 6);
+  const h = kit().ball(1, FUR, 0, 0.6, 0, 1.05, 1, 0.95, 14).ball(0.72, BLUE, 0, 0.55, 0.42, 1, 0.8, 0.8, 12).ball(0.2, '#33507a', 0, 0.28, 0.98, 1.4, 0.7, 0.5);
+  for (const s of [-1, 1]) h.ball(0.17, '#fff', s * 0.28, 0.75, 0.9).ball(0.09, '#2a2040', s * 0.27, 0.74, 1.05).cyl(0.0, 0.17, 0.6, '#ffe6b0', s * 0.75, 1.45, 0, 0, 0, s * -0.45).box(0.09, 0.15, 0.06, '#fff', s * 0.13, 0.35, 1.06);
+  h.ball(0.35, FUR, 0, 1.6, 0.1, 1.2, 1, 1, 7).soft(1.9, 0.32, 1.7, 0.14, '#ff5a7a', 0, -0.22, 0.05).soft(0.36, 1, 0.24, 0.1, '#ff5a7a', 0.5, -0.65, 0.95);
+  const head = h.mesh(); head.position.set(0, 3.45, 0.1); g.add(k.mesh(), head); return { g, head };
+}
+export const penguin = () => {
+  const k = kit().ball(0.36, '#4a5c8a', 0, 0.45, 0, 1, 1.25, 0.95, 10).ball(0.29, '#fffaf0', 0, 0.42, 0.13, 1, 1.2, 0.85, 10).ball(0.27, '#4a5c8a', 0, 0.98, 0, 1, 1, 1, 10).ball(0.19, '#fffaf0', 0, 0.95, 0.12, 1.1, 0.9, 0.8, 8).cyl(0.0, 0.075, 0.22, '#ffb03a', 0, 0.93, 0.33, HP, 0, 0, 6);
+  for (const s of [-1, 1]) k.ball(0.04, '#1d1a2c', s * 0.09, 1.02, 0.26, 1, 1, 1, 6).ball(0.13, '#3d4d78', s * 0.38, 0.5, 0, 0.5, 2.1, 1, 7).ball(0.12, '#ffb03a', s * 0.14, 0.04, 0.12, 1, 0.5, 1.6, 7);
+  return k.mesh();
+};
+export const cannon = () => kit().cyl(0.42, 0.55, 1.7, '#4a4560', 0, 0.95, 0.15, 0.6, 0, 0, 14).cyl(0.5, 0.5, 0.2, '#ffd34a', 0, 1.6, 0.6, 0.6, 0, 0, 14).cyl(0.5, 0.5, 0.16, WOOD2, -0.58, 0.5, 0, 0, 0, HP, 12).cyl(0.5, 0.5, 0.16, WOOD2, 0.58, 0.5, 0, 0, 0, HP, 12).mesh();
+export function wilds() { // trees, hills, an igloo and a snowman round the two wild lands
+  let k = kit();
+  let r = 23; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const pine = (x, z, s, snow) => { k.cyl(0.2 * s, 0.28 * s, 1.2 * s, WOOD2, x, 0.6 * s, z, 0, 0, 0, 6); for (let i = 0; i < 3; i++) k.cyl(0.04, (1.5 - i * 0.36) * s, 1.4 * s, snow ? (i % 2 ? '#e6f2fa' : '#bcd9e6') : i % 2 ? '#3f9a56' : '#358a4c', x, (1.6 + i * 0.85) * s, z, 0, i, 0, 8); };
+  for (let i = 0; i < 34; i++) { // snowy pines behind and beside the peak
+    const back = i < 16, x = back ? -19 + i * 2.5 + rnd() : (i % 2 ? -1 : 1) * (18.5 + rnd() * 5), z = back ? -56.5 - rnd() * 5 : -32 - rnd() * 24;
+    if (Math.abs(x + 7.4) > 4 || z > -55 && !back || z < -58) pine(x, z, 0.9 + rnd() * 0.6, true);
+  }
+  const peak = k; k = kit(); // two meshes, so whichever is out of sight costs nothing
+  for (let i = 0; i < 30; i++) { // the valley's woods
+    const back = i < 16, x = back ? 29 + i * 1.7 : 55 + rnd() * 9, z = back ? -17.5 - rnd() * 7 : -14 + rnd() * 24;
+    pine(x, z, 0.9 + rnd() * 0.7, false);
+  }
+  for (const [x, z, s] of [[-24, -70, 15], [-8, -75, 19], [9, -71, 16], [24, -74, 18]]) k.cyl(0.1, s * 0.62, s, '#8f9fc0', x, s / 2 - 1, z, 0, x, 0, 7).cyl(0.05, s * 0.26, s * 0.42, '#ffffff', x, s * 0.79 - 0.9, z, 0, x, 0, 7);
+  const woods = k; k = peak;
+  k.ball(2.3, '#eef7fd', 5, 0, -54.5, 1, 0.95, 1, 14).cyl(0.95, 0.95, 1.4, '#d3e7f3', 5, 0.5, -52.7, HP, 0, 0, 12).cyl(0.7, 0.7, 0.1, '#4a5f8a', 5, 0.5, -51.98, HP, 0, 0, 12);
+  k.ball(0.75, '#ffffff', -12.4, 0.6, -30.2).ball(0.55, '#ffffff', -12.4, 1.6, -30.2).ball(0.4, '#ffffff', -12.4, 2.35, -30.2).cyl(0.0, 0.08, 0.45, '#ff8b2b', -12.2, 2.35, -29.75, HP, 0.4, 0, 6).cyl(0.3, 0.3, 0.45, '#4a2540', -12.4, 2.85, -30.2).cyl(0.5, 0.5, 0.07, '#4a2540', -12.4, 2.64, -30.2);
+  for (const s of [-1, 1]) k.ball(0.05, '#2a2040', -12.3 + s * 0.13, 2.45, -29.85);
+  k = woods; // the giant's things: a spoon as long as a fence, and a sock on a line
+  k.cyl(0.13, 0.13, 3.6, '#cfdbe6', 44.5, 0.2, -11.9, 0, 0, HP - 0.05, 7).ball(0.7, '#cfdbe6', 47, 0.25, -11.9, 1.3, 0.3, 1);
+  k.cyl(0.1, 0.12, 3.6, WOOD2, 30, 1.8, -13).cyl(0.1, 0.12, 3.6, WOOD2, 34.6, 1.8, -13).box(4.6, 0.05, 0.05, CREAM, 32.3, 3.45, -13);
+  for (const [x, c] of [[31.5, '#ff5a7a'], [33.2, '#5cb8f0']]) k.soft(0.6, 1.5, 0.35, 0.15, c, x, 2.7, -13).soft(1.1, 0.55, 0.36, 0.17, c, x + 0.25, 1.95, -13).soft(0.64, 0.25, 0.38, 0.08, '#fff', x, 3.3, -13);
+  return [peak.mesh(true, false), woods.mesh(true, false)];
+}
 export const peel = () => {
   const k = kit().cyl(0.05, 0.1, 0.16, '#8a6a2e', 0, 0.2, 0, 0, 0, 0, 7);
   for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; k.soft(0.17, 0.06, 0.5, 0.03, i % 2 ? '#ffe04a' : '#f7cf32', Math.sin(a) * 0.24, 0.1, Math.cos(a) * 0.24, 0.35, a, 0); }
@@ -421,10 +480,10 @@ export function scenery() {
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 150; i++) {
     const x = -84 + rnd() * 130, z = -46 + rnd() * 40, s = 0.8 + rnd() * 0.7, p = rnd() < 0.4;
-    const inWheat = Math.abs(x) < 12.5 && z > -30, inSide = Math.abs(x) < 30.5 && z > -10, fairSpot = Math.hypot(x + 19, z + 17) < 8 || (x > 8 && x < 30.5 && z > -26.5) || (x < -28.5 && x > -64 && z > -24.5);
+    const inWheat = Math.abs(x) < 12.5 && z > -30, inSide = Math.abs(x) < 30.5 && z > -10, fairSpot = Math.hypot(x + 19, z + 17) < 8 || (x > 8 && x < 30.5 && z > -26.5) || (x < -28.5 && x > -64 && z > -24.5) || (x > 24 && z > -27) || (Math.abs(x) < 26 && z < -25.5);
     if (!inWheat && !inSide && !fairSpot) tree(x, z, s, p);
   }
-  for (const [x, z] of [[-13, 10], [-18, 11.5], [-25, 10.2], [31.5, -6], [33, 4]]) tree(x, z, 0.95, x % 2 === 0);
+  for (const [x, z] of [[-13, 10], [-18, 11.5], [-25, 10.2], [30, 18.5], [38, 19]]) tree(x, z, 0.95, x % 2 === 0);
   // hay bales, crates and a low stone wall by the road
   for (const [x, z, a] of [[-9.6, 9.3, 0.3], [-10.6, 10.4, 1], [10.4, 9.4, -0.3]]) k.soft(1.2, 0.8, 0.85, 0.14, STRAW, x, 0.4, z, 0, a).box(0.14, 0.83, 0.88, '#d98f2b', x, 0.4, z, 0, a);
   for (const [x, y, z] of [[-8.2, 0.35, 5.6], [-8.2, 1.02, 5.65]]) k.box(0.7, 0.66, 0.7, '#d99a52', x, y, z, 0, y, 0).box(0.74, 0.12, 0.74, WOOD2, x, y + 0.28, z, 0, y, 0);

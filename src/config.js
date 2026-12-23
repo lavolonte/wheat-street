@@ -12,16 +12,28 @@ export const GOODS = {
   berry:   { price: 20, h: 0.24, name: 'strawberries' },
   grape:   { price: 27, h: 0.24, name: 'grapes' },
   juice:   { price: 64, h: 0.36, name: 'juice' },
+  carrot:  { price: 9,  h: 0.2,  name: 'carrots' },
+  lolly:   { price: 21, h: 0.22, name: 'ice lollies' },
 };
 
 // These are sold to the boat at the harbour; everything else goes to the counter.
 export const PORT_GOODS = ['berry', 'grape', 'juice'];
+// These grow in the wild lands. The giant and the yeti buy them (and anything else you bring).
+export const WILD_GOODS = ['carrot', 'lolly'];
+// `nap` is how long they sleep once full; they always have room for one whole basket and `extra` more.
+export const EATERS = {
+  valley: { crop: 'carrot', x: 41.4, z: -8.2, extra: 14, nap: 40, feed: 'Feed the giant', wait: 'Wait for the giant to wake' },
+  snow:   { crop: 'lolly', x: -4, z: -48.2, extra: 14, nap: 40, feed: 'Feed the yeti', wait: 'Wait for the yeti to wake' },
+};
+export const LAKE = { x: -7.6, z: -37, rx: 5.6, rz: 4.8 }; // slippery!
 
 export const FIELDS = {
   wheat:   { x0: -9.2, x1: 9.2, z0: -26.5, z1: -8.8, gap: 0.98, regrow: 10 },
   corn:    { x0: 10.8, x1: 27, z0: -6.6, z1: 6.6, gap: 1.3, regrow: 15 },
   pumpkin: { x0: -27, x1: -10.8, z0: -6.6, z1: 6.6, gap: 1.75, regrow: 20 },
   berry:   { x0: -45.8, x1: -31.4, z0: -21, z1: -9, gap: 1.2, regrow: 14 },
+  carrot:  { x0: 30.5, x1: 48.8, z0: -4.6, z1: 8.6, gap: 1.35, regrow: 16 },
+  lolly:   { x0: 1.8, x1: 13, z0: -46, z1: -30.6, gap: 1.5, regrow: 18 },
   grape:   { x0: -61.4, x1: -49, z0: -6.4, z1: 6.4, gap: 1.55, regrow: 18 },
 };
 
@@ -34,6 +46,8 @@ export const PADS = {
   corn:    { x: 7.2,  z: 0.15, cost: [200], after: ['helper'], text: 'Unlock the corn field' },
   coop:    { x: 7.2,  z: 0.15, cost: [450, 1500], after: ['corn'], text: 'Bring in chickens' },
   mill:    { x: -6,   z: -1.9, cost: [700], after: ['corn'], text: 'Restore the old mill' },
+  valley:  { x: 4.7,  z: -0.1, cost: [600], after: ['corn'], text: "Open Giant's Valley" },
+  snow:    { x: 0,    z: -4.9, cost: [2200], after: ['valley', 'mill'], text: 'Open Snowy Peak' },
   cows:    { x: 2.4,  z: 1.5,  cost: [1600, 3600], after: ['mill', 'coop'], text: 'Bring in cows' },
   pumpkin: { x: -7.2, z: 0.55, cost: [2500], after: ['mill'], text: 'Unlock the pumpkin patch' },
   bakery:  { x: -5.6, z: 2.7,  cost: [3000], after: ['cows'], full: ['spot'], text: 'Build the bakery' },
@@ -88,6 +102,12 @@ export const JOKES = {
   mega: ['I FEEL AMAZING!', 'WHO IS THE BIG CHICKEN NOW?', 'I ATE TOO MUCH CORN!', 'FEAR MY BEAK!'],
   shrunk: ['Aww. Small again.', 'Was I scary?', 'Excuse that egg.'],
   dance: ['This is my song!', 'Watch my hips!', 'Who gave the cows rhythm?', 'Boogie!', 'I learned this from a goose.'],
+  giant: ['FEE FI FO YUM!', 'MORE CARROTS, TINY!', 'I AM ON A SMALL DIET.', 'YOU ARE THE SIZE OF MY SPOON.', 'CARROTS HELP ME SEE OVER HILLS.'],
+  yeti: ['Yes, I am real.', 'Brain freeze! Worth it.', 'It is not fur. It is a jumper.', 'No photos, please.', 'Big feet, bigger tummy.'],
+  full: ['BUUURP! Nap time.', 'So... full... zzz', 'Wake me for pudding.'],
+  hungry: ['I am hungry again!', 'Is it lunch yet?', 'My tummy did a rumble.'],
+  penguin: ['Wheee!', 'Out of my way!', 'I am late for a meeting.', 'Belly express!', 'I forgot how to fly.'],
+  land: ['Again! Again!', 'Is my hat still on?', 'I left my tummy behind.', 'Nailed it.'],
   dog: ['Who is a good boy? ME!', 'I buried your keys.', 'Sniff sniff. Goose.', 'Ball? Ball? Ball?'],
   steal: ['HONK! Mine now!', 'Honk honk, silly!', 'Finders keepers! HONK!'],
   dodge: ['Too slow!', 'Nope! Honk!', 'Missed me!'],

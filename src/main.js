@@ -2,13 +2,13 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, PEEL, MEGA, UFO, JOKES, SOUND, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, PEEL, MEGA, UFO, JOKES, SOUND, WILD_GOODS, EATERS, LAKE, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const TYPES = Object.keys(GOODS), isPort = t => PORT_GOODS.includes(t), MARKET = TYPES.filter(t => !isPort(t));
+const TYPES = Object.keys(GOODS), isPort = t => PORT_GOODS.includes(t), isWild = t => WILD_GOODS.includes(t), MARKET = TYPES.filter(t => !isPort(t) && !isWild(t));
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -47,10 +47,10 @@ const WORKS = {
   milk: { need: 'cows', src: 'wheat', in: 'wheatTrough', out: 'milk', cap: 30, low: 6, ready: 8, at: { x: 13.6, y: 0.5, z: -11.9 }, feed: 'Feed the cows', take: 'Collect the milk' },
   juice: { need: 'press', src: 'grape', in: 'vat', out: 'juiceOut', cap: 60, low: 12, ready: 10, at: { x: -44, y: 1.6, z: -5 }, feed: 'Fill the juice press', take: 'Pick up the juice', port: true },
 };
-const NEEDS = { bread: 'bakery', cake: 'bakery', berry: 'harbour', grape: 'vines' };
+const NEEDS = { carrot: 'valley', lolly: 'snow', bread: 'bakery', cake: 'bakery', berry: 'harbour', grape: 'vines' };
 const BAKES = { flour: 'bakeFlour', egg: 'bakeEgg', milk: 'bakeMilk' }, BAKE_CAP = 20;
 const unlocked = t => t === 'wheat' || S.lv[WORKS[t]?.need ?? NEEDS[t] ?? t] > 0;
-const tier = () => TYPES.filter(unlocked).length;
+const tier = () => TYPES.filter(t => unlocked(t) && !isWild(t)).length;
 
 // ================= scene =================
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -96,6 +96,7 @@ const pics = {
   baker: photo(model.person({ shirt: '#fff6ea', pants: '#ff8fa8', hat: '#ffffff', hatType: 'chef' }).g, 0.4, 0.15), hands: photo(model.person({ ...FARMHAND, shirt: '#f7f7ff', pants: '#2f4a8a', hat: '#ffffff', band: '#2f4a8a', hatType: 'captain' }).g, 0.4, 0.15),
 };
 pics.vines = pics.grape;
+pics.carrot = photo(itemMesh('carrot', 2)); pics.lolly = photo(itemMesh('lolly')); pics.valley = photo(model.giant().g, 0.4, 0.15); pics.snow = photo(model.yeti().g, 0.4, 0.15);
 for (const o of OUTFITS) pics['fit-' + o.id] = photo(model.person({ ...o.look, hair: '#6b3524', tool: true }).g, 0.4, 0.15);
 { const f = model.fair(); f.cabs.forEach((c, i) => c.position.set(Math.cos(i / 6 * Math.PI) * 3.1, 4.7 + Math.sin(i / 6 * Math.PI) * 3.1, 0)); pics.fair = photo(f.g, 0.4, 0.15); }
 
@@ -118,6 +119,13 @@ flat(17.4, 15, -38.6, 0, 0, tiled(128, 6, 5, (c, w) => {
 }));
 flat(4.4, 3.8, -28.8, -0.01, 0, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
 flat(17.4, 15, -38.6, -0.03, -15, soil); flat(15, 14.6, -55, -0.03, 0, soil);
+// Giant's Valley and Snowy Peak
+flat(23, 21.4, 39, -0.045, 0, new THREE.MeshLambertMaterial({ color: '#a5cf5a' })); flat(19.4, 14.4, 39.6, -0.03, 2, soil); flat(3.4, 3.8, 28.6, -0.028, 0, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
+const oval = (rx, rz, x, y, z, color) => { const o = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color })); o.scale.set(rx, 1, rz); o.position.set(x, y, z); o.receiveShadow = true; scene.add(o); return o; };
+oval(27, 19.5, 0, -0.065, -46.4, '#b9cfe2'); flat(29, 24.2, 0, -0.045, -38.9, new THREE.MeshLambertMaterial({ color: '#c9dcec' }));
+oval(LAKE.rx + 0.5, LAKE.rz + 0.5, LAKE.x, -0.03, LAKE.z, '#a9c9de'); oval(LAKE.rx, LAKE.rz, LAKE.x, -0.02, LAKE.z, '#62b6dc');
+for (const [x, z, w] of [[-9.5, -38.5, 2.2], [-6, -35.6, 1.6], [-7.4, -39.6, 1.2], [-10, -35.2, 1.1]]) { const s = flat(w, 0.13, x, -0.01, z, new THREE.MeshLambertMaterial({ color: '#b4def0' })); s.rotation.y = 0.6; }
+scene.add(...model.wilds());
 flat(90, 4, -74.5, -0.035, 9, new THREE.MeshLambertMaterial({ color: '#f6dfae' }));
 const sea = flat(100, 90, -79.8, -0.025, 53, new THREE.MeshLambertMaterial({ color: '#3fb6d3' })), foam = flat(100, 0.5, -79.8, -0.02, 8.2, new THREE.MeshLambertMaterial({ color: '#e9fbff' }));
 flat(95, 5, 18, -0.05, 14, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
@@ -132,8 +140,9 @@ scene.add(model.fence([
   [-9.2, -7.3, -2.5, -7.3], [2.5, -7.3, 9.2, -7.3], [-9.2, -7.3, -9.2, -2.4], [-9.2, 2.4, -9.2, 7.3], [9.2, -7.3, 9.2, -2.4], [9.2, 2.4, 9.2, 7.3], [-9.2, 7.3, -7.2, 7.3], [7.2, 7.3, 9.2, 7.3],
   [-10.3, -7.5, -10.3, -26.8],   [-31, -7.5, -36, -7.5], [-41, -7.5, -47.3, -7.5], [-47.3, -7.5, -47.3, -2.4], [-47.3, 2.4, -47.3, 7.4], [-30, -7.5, -30, -2.4], [-30, 2.4, -30, 7.4],
   [-30.2, -7.5, -30.2, -22], [-47.3, -7.5, -47.3, -22], [-30.2, -22, -47.3, -22], [-47.3, -7.5, -62.5, -7.5], [-62.5, -7.5, -62.5, 7.4], [-47.3, 7.4, -62.5, 7.4],
-  [10.3, -7.5, 10.3, -9.6], [10.3, -14.4, 10.3, -26.8], [-10.3, -26.8, 10.3, -26.8],
-  [10.3, -7.5, 16, -7.5], [20.8, -7.5, 27.4, -7.5], [10.3, -23.6, 27.4, -23.6], [27.4, -23.6, 27.4, -7.5], [27.4, -7.5, 27.4, 7.5], [9.2, 7.5, 27.4, 7.5], [-10.3, -7.5, -27.4, -7.5], [-27.4, -7.5, -27.4, -2.4], [-27.4, 2.4, -27.4, 7.5], [-9.2, 7.5, -27.4, 7.5],
+  [10.3, -7.5, 10.3, -9.6], [10.3, -14.4, 10.3, -26.8], [-14.5, -26.8, -2.4, -26.8], [2.4, -26.8, 14.5, -26.8], [-14.5, -26.8, -14.5, -51], [14.5, -26.8, 14.5, -51], [-14.5, -51, 14.5, -51],
+  [27.4, -10.5, 27.4, -7.5], [27.4, 7.5, 27.4, 10.5], [27.4, -10.5, 50.5, -10.5], [50.5, -10.5, 50.5, 10.5], [27.4, 10.5, 50.5, 10.5],
+  [10.3, -7.5, 16, -7.5], [20.8, -7.5, 27.4, -7.5], [10.3, -23.6, 27.4, -23.6], [27.4, -23.6, 27.4, -7.5], [27.4, -7.5, 27.4, -2.4], [27.4, 2.4, 27.4, 7.5], [9.2, 7.5, 27.4, 7.5], [-10.3, -7.5, -27.4, -7.5], [-27.4, -7.5, -27.4, -2.4], [-27.4, 2.4, -27.4, 7.5], [-9.2, 7.5, -27.4, 7.5],
 ]));
 
 // ---- goods, bills and chaff: one instanced mesh each, refilled every frame ----
@@ -189,11 +198,11 @@ function updateField(f, dt) {
   f.all = false;
   if (f.dirty) { f.m.instanceMatrix.needsUpdate = true; f.dirty = false; }
 }
-const CHAFF = { berry: ['#66bb4a', '#ff3f55'], grape: ['#8a4bc4', '#77bf4a'], wheat: ['#ffd34a', '#e0a72f'], corn: ['#6cbb45', '#ffd23f'], pumpkin: ['#ff8b2b', '#5aa93e'] };
+const CHAFF = { carrot: ['#ff8b2b', '#5fb344'], lolly: ['#ff7fa6', '#5cc8f0', '#ffffff'], berry: ['#66bb4a', '#ff3f55'], grape: ['#8a4bc4', '#77bf4a'], wheat: ['#ffd34a', '#e0a72f'], corn: ['#6cbb45', '#ffd23f'], pumpkin: ['#ff8b2b', '#5aa93e'] };
 function reap(f, p, mine) { if (mine) track('cut', f.type); p.g = 0; p.by = null; burst(p.x, 0.7, p.z, CHAFF[f.type], 4); }
 
 // ================= where you can walk =================
-const GATES = { berry: { in: { x: -38.5, z: -6.2 }, out: { x: -38.5, z: -9 } }, grape: { in: { x: -46, z: 0 }, out: { x: -48.7, z: 0 } }, wheat: { in: { x: 0, z: -6.3 }, out: { x: 0, z: -9 } }, corn: { in: { x: 8.2, z: 0 }, out: { x: 10.6, z: 0 } }, pumpkin: { in: { x: -8.2, z: 0 }, out: { x: -10.6, z: 0 } } };
+const GATES = { carrot: { in: { x: 26.1, z: 0 }, out: { x: 29.2, z: 0 } }, lolly: { in: { x: 0, z: -25.4 }, out: { x: 0, z: -28.4 } }, berry: { in: { x: -38.5, z: -6.2 }, out: { x: -38.5, z: -9 } }, grape: { in: { x: -46, z: 0 }, out: { x: -48.7, z: 0 } }, wheat: { in: { x: 0, z: -6.3 }, out: { x: 0, z: -9 } }, corn: { in: { x: 8.2, z: 0 }, out: { x: 10.6, z: 0 } }, pumpkin: { in: { x: -8.2, z: 0 }, out: { x: -10.6, z: 0 } } };
 // Every way through a fence: zone `a` to zone `b`, with a point on each side and what opens it.
 const DOORS = [
   { a: 'yard', b: 'wheat', pa: GATES.wheat.in, pb: GATES.wheat.out, side: 'x' },
@@ -202,11 +211,13 @@ const DOORS = [
   { a: 'pumpkin', b: 'harbour', pa: { x: -26.1, z: 0 }, pb: { x: -30.9, z: 0 }, side: 'z', need: 'harbour' },
   { a: 'harbour', b: 'berry', pa: GATES.berry.in, pb: GATES.berry.out, side: 'x' },
   { a: 'harbour', b: 'grape', pa: GATES.grape.in, pb: GATES.grape.out, side: 'z', need: 'vines' },
+  { a: 'corn', b: 'carrot', pa: GATES.carrot.in, pb: GATES.carrot.out, side: 'z', need: 'valley' },
+  { a: 'wheat', b: 'lolly', pa: GATES.lolly.in, pb: GATES.lolly.out, side: 'x', need: 'snow' },
   { a: 'corn', b: 'meadow', pa: { x: 18.4, z: -6.2 }, pb: { x: 18.4, z: -8.9 }, side: 'x', need: 'coop' },
   { a: 'wheat', b: 'meadow', pa: { x: 9, z: -12 }, pb: { x: 11.7, z: -12 }, side: 'z', need: 'cows' },
 ];
 const PORT = ['harbour', 'berry', 'grape'];
-const zoneOf = p => p.x < -28.6 ? (p.x < -47.3 ? 'grape' : p.z < -7.5 ? 'berry' : 'harbour') : p.z < -7.5 ? (p.x > 10.3 ? 'meadow' : 'wheat') : p.x > 9.3 ? 'corn' : p.x < -9.3 ? 'pumpkin' : 'yard';
+const zoneOf = p => p.x < -28.6 ? (p.x < -47.3 ? 'grape' : p.z < -7.5 ? 'berry' : 'harbour') : p.x > 27.4 ? 'carrot' : p.z < -26.8 ? 'lolly' : p.z < -7.5 ? (p.x > 10.3 ? 'meadow' : 'wheat') : p.x > 9.3 ? 'corn' : p.x < -9.3 ? 'pumpkin' : 'yard';
 const RECTS = [[-8.6, -6.7, 8.6, 5.85], [-2.05, -9.4, 2.05, -6], [-9.8, -26.3, 9.8, -8]];
 const SIDE = { corn: [[8, -1.9, 11, 1.9], [9.8, -7, 26.9, 7]], pumpkin: [[-11, -1.9, -8, 1.9], [-26.9, -7, -9.8, 7]] };
 function walkable(x, z) {
@@ -215,6 +226,8 @@ function walkable(x, z) {
   if (S.lv.bakery && x < -6.5 && x > -9 && z > 3.1) return false;
   if (S.lv.press && x > -46.2 && x < -41.9 && z < -3 && z > -7.2) return false;
   const inside = r => x >= r[0] && z >= r[1] && x <= r[2] && z <= r[3];
+  if (S.lv.valley && (inside([25, -1.9, 30, 1.9]) || inside([28, -9.9, 49.9, 9.9]))) return true;
+  if (S.lv.snow && (inside([-1.9, -29, 1.9, -25]) || inside([-13.9, -50.4, 13.9, -27.4]))) return true;
   if (S.lv.coop && (inside([11, -18.6, 26.9, -8]) || inside([16.6, -9.5, 20.2, -6]))) return true;
   if (S.lv.cows && inside([9, -13.8, 12, -10.2])) return true;
   if (S.lv.harbour && S.lv.pumpkin && inside([-31.5, -1.9, -26.5, 1.9])) return true;
@@ -279,7 +292,8 @@ function drawPad(p) {
 // Permanent spots: till, tool bench, mill hopper, flour pile
 const SPOTS = { till: { x: 7.2, z: 4.85, pic: 'cash' }, bench: { x: 6, z: -2.2, pic: 'blade' }, hopper: { x: -6, z: -1.9, pic: 'wheat' }, bags: { x: -3, z: -4.9, pic: 'flour' },
   cornTrough: { x: 20.6, z: -10.5, pic: 'corn' }, eggs: { x: 24.6, z: -10.5, pic: 'egg' }, wheatTrough: { x: 13.6, z: -10.5, pic: 'wheat' }, milk: { x: 16.9, z: -10.5, pic: 'milk' },
-  bake: { x: -5.6, z: 2.7, pic: 'flour' }, bread: { x: -5.5, z: 0.4, pic: 'bread' }, cake: { x: -3.1, z: 1.5, pic: 'cake' }, vat: { x: -44, z: -2.1, pic: 'grape' }, juiceOut: { x: -40.9, z: -4.9, pic: 'juice' } };
+  bake: { x: -5.6, z: 2.7, pic: 'flour' }, bread: { x: -5.5, z: 0.4, pic: 'bread' }, cake: { x: -3.1, z: 1.5, pic: 'cake' }, vat: { x: -44, z: -2.1, pic: 'grape' }, juiceOut: { x: -40.9, z: -4.9, pic: 'juice' },
+  valley: { x: EATERS.valley.x, z: EATERS.valley.z, pic: 'carrot' }, snow: { x: EATERS.snow.x, z: EATERS.snow.z, pic: 'lolly' } };
 for (const k in SPOTS) {
   const s = SPOTS[k]; s.d = decal(k === 'bench' ? 2.6 : 2.3); s.d.m.position.x = s.x; s.d.m.position.z = s.z;
   diamond(s.d.x, '#2f8f9d99', '#b8f1ea'); s.d.x.globalAlpha = 0.95; s.d.x.drawImage(pics[s.pic], 68, 66, 120, 120); s.d.t.needsUpdate = true;
@@ -303,6 +317,7 @@ const pressM = model.press(); pressM.position.set(-44, 0, -5);
 const light = model.lighthouse(); light.g.position.set(-51.5, 0, -12);
 scene.add(bakeryM, pressM, light.g, Object.assign(model.dock(), { name: 'dock' })); scene.getObjectByName('dock').position.x = -38.5;
 gates.harbour = model.gate(); gates.harbour.position.set(-27.4, 0, 0); gates.vines = model.gate(); gates.vines.position.set(-47.3, 0, 0); scene.add(gates.harbour, gates.vines);
+gates.valley = model.gate(); gates.valley.position.set(27.4, 0, 0); gates.snow = model.gate(); gates.snow.rotation.y = Math.PI / 2; gates.snow.position.set(0, 0, -26.8); scene.add(gates.valley, gates.snow);
 const baker = model.person({ shirt: '#fff6ea', pants: '#ff8fa8', hair: '#3a2a28', skin: '#c98a5e', hat: '#ffffff', hatType: 'chef' }); baker.g.position.set(-6.7, 0, 4.3); baker.g.rotation.y = 1.2; scene.add(baker.g);
 const cashier = model.person(CASHIER); cashier.g.position.set(6.3, 0, 5.6); scene.add(cashier.g);
 const LANES = [-4.6, -1.5, 1.6, 4.7], ORDER = [1, 2, 0, 3];
@@ -320,6 +335,8 @@ function refresh(id) {
   lanes.forEach(l => l.lock.visible = !laneOpen(l));
   bakeryM.visible = S.lv.bakery > 0; baker.g.visible = S.lv.baker > 0; pressM.visible = S.lv.press > 0; light.g.visible = S.lv.light > 0;
   for (const k of ['bake', 'bread', 'cake']) SPOTS[k].d.m.visible = S.lv.bakery > 0;
+  for (const k in EATERS) { gates[k].visible = !S.lv[k]; SPOTS[k].d.m.visible = S.lv[k] > 0; }
+  $('map').hidden = !!stage;
   gates.harbour.visible = !(S.lv.harbour && S.lv.pumpkin); gates.vines.visible = !S.lv.vines;
   while (helpers.filter(h => !h.port).length < S.lv.helper) addHelper();
   while (helpers.filter(h => h.port).length < S.lv.hands) addHelper(true);
@@ -660,6 +677,110 @@ function megaStep(dt) {
   if (g.age > A.time + 0.7) { a.big = 0; say(a, oneOf(JOKES.shrunk)); g.a = null; g.t = rand(...A.every); }
 }
 
+// ---- wild lands: two enormous eaters, a slippery lake and penguins ----
+const eaters = Object.entries(EATERS).map(([k, e]) => {
+  const m = k === 'valley' ? model.giant() : model.yeti(), at = { x: e.x - 3.4, z: e.z - 5 }; m.g.position.set(at.x, 0, at.z); m.g.rotation.y = 0.5; scene.add(m.g);
+  return { ...e, k, m, nap: 0, left: 0, chew: 0, zz: 0, due: 0, mouth: { x: at.x + 0.6, y: 3.8, z: at.z + 1 }, head: { x: at.x, z: at.z, big: 2.6 } };
+});
+const onIce = p => ((p.x - LAKE.x) / LAKE.rx) ** 2 + ((p.z - LAKE.z) / LAKE.rz) ** 2 < 1;
+function feed(e) {
+  if (e.left <= 0) e.left = upVal('pack') + e.extra;
+  const t = hero.carry.pop(), v = priceOf(t); e.left--; e.due++;
+  fly(t, backOf(hero)(), () => e.mouth, 0.42, () => {
+    e.due--; e.chew = 0.25; S.money += v; S.sold++; track('sell', t); track('earn', '', v); hud(true); sfx.coin(); float('+' + v, hero);
+    if (Math.random() < 0.035 && !said.some(s => s.who === e.head)) say(e.head, oneOf(JOKES[e.k === 'valley' ? 'giant' : 'yeti']));
+    if (e.nap > 0 && !e.due) { say(e.head, oneOf(JOKES.full)); shake = 0.5; burst(e.mouth.x, e.mouth.y, e.mouth.z + 0.6, ['#d6f09a', '#a9d873', '#fff'], 26, 1.3); sfx.toot(); }
+  }, 2.6);
+  if (e.left <= 0) e.nap = e.nap0;
+}
+for (const e of eaters) { e.nap0 = EATERS[e.k].nap; }
+function eaterStep(dt) {
+  for (const e of eaters) {
+    e.chew = Math.max(0, e.chew - dt); if (e.nap <= 0 || !S.lv[e.k]) continue;
+    e.nap -= dt; const near = dist(e, hero) < 16;
+    if (e.nap <= 0) { if (near) say(e.head, oneOf(JOKES.hungry)); } else if (near && (e.zz -= dt) <= 0) { e.zz = 5; if (!e.due && e.nap < e.nap0 - 4) say(e.head, 'Zzz... zzz...'); }
+  }
+}
+// The hint while the wild lands are involved; returns nothing when they are not.
+function wildGoal(cap, n, here) {
+  for (const e of eaters) {
+    if (!S.lv[e.k]) continue;
+    const has = hero.carry.filter(t => t === e.crop).length, inside = here === e.crop, awake = e.nap <= 0, enough = Math.min(cap, e.left || cap); // no more than there is room for
+    if (goal.feed === e.k && (!n || !awake || !has && !inside)) goal.feed = null;
+    if (n && (goal.feed === e.k || n >= (inside ? enough : cap) && (has > n / 2 || inside))) { if (awake) { goal.feed = e.k; return { x: e.x, z: e.z, text: e.feed }; } if (has > n / 2) return { x: e.x, z: e.z, text: e.wait }; }
+    const next = nextPad(); if (!n && next && S.money >= padLeft(next)) continue; // time to go and spend it
+    if (inside && awake && n < cap) {
+      let b = null, bd = 1e9; for (const p of fields[e.crop].plants) if (p.g >= 1) { const d = dist(p, hero); if (d < bd) { bd = d; b = p; } }
+      if (b) return { x: b.x, z: b.z, text: `Harvest ${GOODS[e.crop].name}` };
+    }
+  }
+}
+const penguins = Array.from({ length: 6 }, (_, i) => { const m = model.penguin(); m.scale.setScalar(1.15); scene.add(m); return { m, x: LAKE.x + Math.cos(i) * 3, z: LAKE.z + Math.sin(i) * 3, dir: i, t: rand(0, 3), to: null, slide: 0, hop: i }; });
+function penguinStep(dt) {
+  if (hero.z > -14) return;
+  for (const p of penguins) {
+    p.t -= dt;
+    if (p.slide > 0) { p.slide -= dt; const v = 8 * Math.min(1, p.slide) * dt; p.x = clamp(p.x + Math.sin(p.dir) * v, -13.4, 13.4); p.z = clamp(p.z + Math.cos(p.dir) * v, -46.5, -28.2); continue; }
+    if (dist(p, hero) < 1.7 && !hero.air) { p.slide = 1.5; p.to = null; p.t = 1; p.dir = Math.atan2(p.x - hero.x, p.z - hero.z) + rand(-0.4, 0.4); burst(p.x, 0.3, p.z, ['#fff', '#cfe6f2'], 8, 0.8); if (!said.length) say(p, oneOf(JOKES.penguin)); continue; }
+    if (p.to) { p.hop += dt * 9; if (walk(p, p.to, 1.1, dt)) { p.to = null; p.t = rand(0.5, 3); } }
+    else if (p.t <= 0) p.to = { x: LAKE.x + rand(-5, 5), z: LAKE.z + rand(-4.5, 4.5) };
+  }
+}
+const flakes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 540 }, (_, i) => i % 3 === 1 ? rand(0, 12) : rand(-15, 15)), 3)), new THREE.PointsMaterial({ color: '#ffffff', size: 0.2, transparent: true, opacity: 0.9 }));
+flakes.frustumCulled = false; scene.add(flakes);
+const gun = model.cannon(); gun.visible = false; scene.add(gun);
+function drawWilds(dt) {
+  for (const e of eaters) {
+    const nap = e.nap > 0 && !e.due, h = e.m.head, b = Math.sin(clock * (nap ? 1.4 : 2.2)); e.m.g.scale.set(1 + b * 0.012, 1 + b * (nap ? 0.03 : 0.012), 1 + b * 0.012);
+    h.rotation.x += ((nap ? 0.5 : e.chew > 0 ? Math.sin(clock * 28) * 0.16 - 0.1 : 0.05) - h.rotation.x) * Math.min(1, dt * 12); h.rotation.z += ((nap ? 0.3 : Math.sin(clock * 0.8) * 0.06) - h.rotation.z) * Math.min(1, dt * 5);
+  }
+  for (const p of penguins) { const s = p.slide > 0; p.m.position.set(p.x, s ? 0.36 : p.to ? Math.abs(Math.sin(p.hop)) * 0.06 : 0, p.z); p.m.rotation.order = 'YXZ'; p.m.rotation.set(s ? 1.4 : 0, p.dir, s ? 0 : p.to ? Math.sin(p.hop) * 0.16 : 0); }
+  flakes.visible = focus.z < -20;
+  if (flakes.visible) { const a = flakes.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (1.4 + i % 5 * 0.25); if (y < 0) y += 12; a.setY(i, y); } a.needsUpdate = true; flakes.position.set(focus.x + Math.sin(clock * 0.5), 0, Math.min(focus.z, -42)); }
+  if (gun.visible && (gun.t -= dt) <= 0) gun.visible = false;
+  if (hero.air) { const a = hero.air; hero.p.g.position.y = Math.sin(a.t * Math.PI) * a.high; hero.p.g.rotation.order = 'YXZ'; hero.p.g.rotation.x = a.t * Math.PI * 4; }
+}
+
+// ---- the farm cannon: the quick way round a big map ----
+function flyTo(x, z) {
+  if (stage || hero.air || hero.slip > 0) return;
+  const d = dist(hero, { x, z }); hero.air = { x0: hero.x, z0: hero.z, x, z, t: 0, dur: 1 + d / 60, high: 5 + d * 0.06 };
+  hero.vx = hero.vz = hero.cutting = hero.still = 0; hero.lean.x = hero.lean.z = 0; hero.dir = Math.atan2(x - hero.x, z - hero.z);
+  gun.position.set(hero.x, 0, hero.z); gun.rotation.y = hero.dir; gun.visible = true; gun.t = 1.2; shake = 0.6; look = null; $('shop').hidden = true;
+  burst(hero.x, 1.8, hero.z, ['#fff', '#d8d0dc', '#ffd34a'], 30, 1.5); sfx.build();
+}
+function airStep(dt) {
+  const a = hero.air; a.t = Math.min(1, a.t + dt / a.dur); hero.x = a.x0 + (a.x - a.x0) * a.t; hero.z = a.z0 + (a.z - a.z0) * a.t;
+  if (a.t < 1) return;
+  hero.air = null; hero.p.g.rotation.x = 0; shake = 0.4; burst(hero.x, 0.2, hero.z, ['#fff', '#d8d0dc'], 20, 1.2); say(hero, oneOf(JOKES.land)); if (S.dog) { pup.x = hero.x + 1; pup.z = hero.z + 0.5; }
+}
+const PLACES = [
+  { name: 'Home farm', pic: 'wheat', x: 0, z: 0.8, zones: ['yard', 'wheat', 'corn', 'pumpkin'], open: () => true },
+  { name: 'Animal meadow', pic: 'coop', x: 18.4, z: -9.3, zones: ['meadow'], open: () => S.lv.coop },
+  { name: "Giant's Valley", pic: 'valley', x: 35.6, z: -7.4, zones: ['carrot'], open: () => S.lv.valley },
+  { name: 'Snowy Peak', pic: 'snow', x: 0, z: -29.6, zones: ['lolly'], open: () => S.lv.snow },
+  { name: 'Harbour farm', pic: 'harbour', x: -38, z: 1.5, zones: ['harbour', 'berry', 'grape'], open: () => S.lv.harbour && S.lv.pumpkin },
+];
+const LANDMAP = [[-9.2, -7.3, 9.2, 7.3, '#f3d3a7', 1], [-10.3, -26.8, 10.3, -7.5, '#ffd34a', 1], [9.6, -7.3, 27.4, 7.5, '#8cc04b', 'corn'], [-27.4, -7.3, -9.6, 7.5, '#ff9f4a', 'pumpkin'], [10.7, -23.6, 27.4, -7.7, '#b7e57a', 'coop'],
+  [27.8, -10.5, 50.5, 10.5, '#ff8b2b', 'valley'], [-14.5, -51, 14.5, -27.2, '#f3f9fd', 'snow'], [-47.3, -7.5, -30, 7.4, '#dcb486', 'harbour'], [-47.3, -22, -30.2, -7.9, '#ff7f8c', 'harbour'], [-62.5, -7.5, -47.7, 7.4, '#a06ad0', 'vines']];
+function showMap() {
+  const k = 5.4, X = x => (x + 65) * k, Z = z => (z + 54) * k, here = zoneOf(hero);
+  const im = canvas(118 * k, 66 * k, (c, w, h) => {
+    c.fillStyle = '#7cc04b'; c.beginPath(); c.roundRect(0, 0, w, h, 34); c.fill(); c.save(); c.clip(); c.fillStyle = '#3fb6d3'; c.fillRect(0, Z(8.6), X(-29), h); c.fillStyle = '#efcf94'; c.fillRect(X(-29), Z(9.5), w, 14); c.restore();
+    for (const [x0, z0, x1, z1, col, need] of LANDMAP) { const open = need === 1 || S.lv[need]; c.globalAlpha = open ? 1 : 0.45; c.fillStyle = open ? col : '#5d7a4a'; c.beginPath(); c.roundRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k, 12); c.fill(); c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = '#fff4dc'; c.stroke(); }
+    const icon = (p, x, z, s) => c.drawImage(pics[p], X(x) - s / 2, Z(z) - s / 2, s, s);
+    icon('wheat', 0, -18, 64); if (S.lv.corn) icon('corn', 18.5, 0, 60); if (S.lv.pumpkin) icon('pumpkin', -18.5, 0, 60); icon(S.lv.coop ? 'coop' : 'spot', 19, -15.6, 60); icon(S.lv.valley ? 'valley' : 'spot', 39, 0, 84); icon(S.lv.snow ? 'snow' : 'spot', 0, -39, 84); icon(S.lv.harbour ? 'harbour' : 'spot', -38.6, -1, 76);
+    c.beginPath(); c.arc(X(hero.x), Z(hero.z), 15, 0, 7); c.fillStyle = '#ff5a4a'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
+  });
+  im.id = 'mapPic'; im.setAttribute('role', 'img'); im.setAttribute('aria-label', 'Map of your farm');
+  const list = document.createElement('div'); list.id = 'places';
+  for (const p of PLACES) {
+    const b = document.createElement('button'), open = p.open(), at = p.zones.includes(here), n = document.createElement('b'), s = document.createElement('small');
+    n.textContent = p.name; s.textContent = at ? 'You are here' : open ? 'Go' : 'Locked'; b.disabled = !open || at; b.append(n, s); b.onclick = () => { closeCard(); flyTo(p.x, p.z); }; list.append(b);
+  }
+  card('Map', block(im, para('Pick a place and the farm cannon will fire you there.', 'gap'), list), [['Close', () => closeCard(), true]]);
+}
+
 // ---- dance party: stand still long enough and it spreads ----
 const disco = model.disco(); disco.g.visible = false; scene.add(disco.g);
 let dancing = false, partyT = 0;
@@ -727,7 +848,7 @@ function drawSaid(dt) {
     const s = said[i]; s.t += dt; if (s.t > 2.9) { s.el.remove(); said.splice(i, 1); continue; }
     vp.set(s.who.x, (s.who.p ? 2.5 : 1.7) + (s.who.lift || 0) + (s.who.big || 0) * 1.3, s.who.z).project(camera);
     const half = s.el.offsetWidth / 2 + 8, x = clamp((vp.x + 1) * W / 2, half, Math.max(half, W - half));
-    s.el.style.transform = `translate(${x}px,${Math.max(172, (1 - vp.y) * H / 2)}px) translate(-50%,-100%)`; s.el.style.opacity = Math.min(1, (2.9 - s.t) * 4);
+    s.el.style.transform = `translate(${x}px,${Math.max(244, (1 - vp.y) * H / 2)}px) translate(-50%,-100%)`; s.el.style.opacity = Math.min(1, (2.9 - s.t) * 4);
   }
 }
 
@@ -741,7 +862,7 @@ function rollDay() {
   const pick = list => list[Math.random() * list.length | 0], lv = tier(), crops = Object.keys(FIELDS).filter(unlocked), goods = TYPES.filter(unlocked), pay = nice(35 * lv ** 1.7);
   const c = pick(crops), g = pick(goods.length > 1 ? goods.filter(x => x !== c) : goods);
   S.day = { date: t, streak: S.day.date === dateOf(y) ? S.day.streak + 1 : 1, gift: false, lv, goals: [
-    { k: 'cut', t: c, n: { wheat: 120, corn: 70, pumpkin: 40, berry: 90, grape: 60 }[c], have: 0, pay, got: false },
+    { k: 'cut', t: c, n: { wheat: 120, corn: 70, pumpkin: 40, carrot: 80, lolly: 45, berry: 90, grape: 60 }[c], have: 0, pay, got: false },
     { k: 'sell', t: g, n: Math.max(15, nice(420 / (GOODS[g].price + 4))), have: 0, pay, got: false },
     { k: 'earn', t: '', n: nice(130 * lv ** 1.8), have: 0, pay: pay * 2, got: false },
   ] }; goalDot(); save();
@@ -833,12 +954,13 @@ let bot = null; // set by the test script to play the game by itself
 // ================= player =================
 let actT = 0, payT = 0;
 function heroStep(dt) {
+  if (hero.air) return airStep(dt);
   let w = wish();
   if (hero.slip > 0) { // sliding on a banana peel: no steering
     hero.slip -= dt; w = hero.slip > 0.45 ? { x: hero.slideX, z: hero.slideZ } : { x: 0, z: 0 };
     if (hero.slip <= 0) { say(hero, oneOf(JOKES.slip)); const v = nice(4 * tier() ** 1.7); S.money += v; track('earn', '', v); hud(true); sfx.coin(); float('+' + v, hero); }
   }
-  const sp = upVal('boots'), ease = 1 - Math.exp(-dt * 14), want = Math.hypot(w.x, w.z);
+  const sp = upVal('boots'), ease = 1 - Math.exp(-dt * (onIce(hero) ? 1.7 : 14)), want = Math.hypot(w.x, w.z);
   hero.vx += (w.x * sp - hero.vx) * ease; hero.vz += (w.z * sp - hero.vz) * ease;
   const nx = hero.x + hero.vx * dt, nz = hero.z + hero.vz * dt;
   const trapped = !walkable(hero.x, hero.z); // a building just went up on this spot
@@ -865,7 +987,7 @@ function heroStep(dt) {
     const fast = Math.max(0.018, 0.05 - hero.carry.length * 0.0006);
     const zone = zoneOf(hero), atDock = zone === 'harbour' && hero.z > 4 && Math.abs(hero.x - DOCK_X) < 5;
     if ((atDock || zone === 'yard' && hero.z > 4 && hero.x < 5.9) && hero.carry.some(t => isPort(t) === atDock)) {
-      const i = hero.carry.findLastIndex(t => isPort(t) === atDock && S.stock[t] < STOCK_CAP);
+      const i = hero.carry.findLastIndex(t => isPort(t) === atDock && !isWild(t) && S.stock[t] < STOCK_CAP);
       if (i >= 0) { const [t] = hero.carry.splice(i, 1); toCounter(hero, t); actT = fast; }
       else if (hero.still > 0.25) { // no room left: extras go at half price, so nobody waits around
         const j = hero.carry.findLastIndex(t => isPort(t) === atDock), [t] = hero.carry.splice(j, 1), v = Math.ceil(priceOf(t) / 2);
@@ -877,6 +999,7 @@ function heroStep(dt) {
       if (over(hero, SPOTS.bake)) { const i = hero.carry.findLastIndex(t => BAKES[t] && S[BAKES[t]] < BAKE_CAP); if (i >= 0) { const [t] = hero.carry.splice(i, 1); toBake(t, backOf(hero)()); actT = fast; } }
       for (const t of ['bread', 'cake']) if (over(hero, SPOTS[t]) && S[t] > 0 && hero.carry.length + hero.coming < cap) { S[t]--; gather(hero, t, { x: SPOTS[t].x, y: 0.5, z: SPOTS[t].z }); actT = 0.05; }
     }
+    for (const e of eaters) if (S.lv[e.k] && e.nap <= 0 && hero.carry.length && over(hero, e, 2.2)) { feed(e); actT = fast; }
     for (const t in WORKS) {
       const k = WORKS[t]; if (!S.lv[k.need]) continue;
       if (over(hero, SPOTS[k.in])) { const i = hero.carry.lastIndexOf(k.src); if (i >= 0 && S[k.in] < k.cap) { hero.carry.splice(i, 1); toWork(hero, k); actT = fast; } }
@@ -903,9 +1026,11 @@ const party = ['#ff6b5e', '#ffd34a', '#43c59e', '#5cb8f0', '#fff'];
 function built(id) {
   refresh(id); sfx.build();
   if (stage) { for (const g of stage.goals) if (g.k === 'build' && g.t === id) g.have = S.lv[id]; } else { addXp(LEVELS.xp.build); save(); }
-  const at = { bakery: [-7.4, 4.6], harbour: [-27.4, 0], vines: [-47.3, 0], press: [-44, -5], light: [-51.5, -12], coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
+  const at = { bakery: [-7.4, 4.6], harbour: [-27.4, 0], vines: [-47.3, 0], press: [-44, -5], light: [-51.5, -12], coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], valley: [27.4, 0], snow: [0, -26.8], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
   burst(at[0], 1.6, at[1], party, 34, 1.7);
   if ((id === 'coop' || id === 'cows') && S.lv[id] === 1) look = { x: 18, z: -13, t: 3 };
+  if (id === 'valley') { look = { x: 38, z: -5, t: 4.5 }; say(eaters[0].head, 'FEE FI FO YUM!'); }
+  if (id === 'snow') { look = { x: -3, z: -43, t: 4.5 }; say(eaters[1].head, 'Yes, I am real.'); }
   if (id === 'harbour') look = { x: -37, z: 1, t: 4.5 };
   if (id === 'light') { look = { x: -48, z: -8, t: 4.5 }; setTimeout(() => card('The lighthouse is lit!', 'Your farms run from the wheat fields to the sea. Boats now pay double, and there are new goals every day.', [['Keep farming', () => closeCard(), true]]), 4200); }
   if (id === 'fair') { S.fairSeen = true; look = { x: -15, z: -13, t: 4 }; setTimeout(() => card('The fair is open!', `You brought Wheat Street back to life. Customers now pay ${FAIR_BONUS === 2 ? 'double' : FAIR_BONUS + '×'}, and there is a new place to save up for: the harbour farm.`, [['Keep farming', () => closeCard(), true]]), 3600); }
@@ -917,10 +1042,11 @@ function nextPad() { let b = null; for (const id in PADS) if (padOpen(id) && (!b
 function goal() {
   const cap = upVal('pack'), n = hero.carry.length, next = nextPad(), here = zoneOf(hero), port = PORT.includes(here);
   if (goose.mode === 'flee' && !stage) return { x: goose.x, z: goose.z, text: 'Catch that goose!' };
-  const canSell = p => hero.carry.some(t => isPort(t) === p && S.stock[t] < STOCK_CAP);
+  const canSell = p => hero.carry.some(t => isPort(t) === p && !isWild(t) && S.stock[t] < STOCK_CAP);
+  const wild = !stage && wildGoal(cap, n, here); if (wild) return wild;
   if (n >= cap || goal.selling && n) {
     if (!goal.selling) {
-      for (const t in WORKS) { const w = WORKS[t]; if (S.lv[w.need] && !!w.port === port && hero.carry.includes(w.src) && S[w.in] < w.low) return { x: SPOTS[w.in].x, z: SPOTS[w.in].z, text: w.feed }; }
+      for (const t in WORKS) { const w = WORKS[t]; if (S.lv[w.need] && !!w.port === port && hero.carry.filter(t => t === w.src).length > 5 && S[w.in] < w.low) return { x: SPOTS[w.in].x, z: SPOTS[w.in].z, text: w.feed }; }
       if (S.lv.bakery && !S.lv.baker && !port && hero.carry.some(t => BAKES[t] && S[BAKES[t]] < 5)) return { x: SPOTS.bake.x, z: SPOTS.bake.z, text: 'Stock the bakery' };
     }
     const side = canSell(port) ? port : canSell(!port) && n > cap / 2 ? !port : null;
@@ -937,9 +1063,9 @@ function goal() {
   for (const [k, ready, text] of pickups) if (S[k] >= (goal.taking === k ? 1 : ready) && n < cap - (goal.taking === k ? 0 : 5)) { goal.taking = k; return { x: SPOTS[k].x, z: SPOTS[k].z, text }; }
   goal.taking = null;
   // Once the harbour is open the farmhands look after the old farm, so point to the sea.
-  let best = null, bd = 1e9; const crops = stage?.crops || (S.lv.harbour ? ['berry', 'grape'] : ['wheat', 'corn', 'pumpkin']), inField = crops.includes(here) && S.stock[here] < STOCK_CAP - 5;
+  let best = null, bd = 1e9; const crops = stage?.crops || (S.lv.harbour ? ['berry', 'grape'] : ['wheat', 'corn', 'pumpkin', ...eaters.filter(e => S.lv[e.k] && e.nap <= 0).map(e => e.crop)]), inField = crops.includes(here) && S.stock[here] < STOCK_CAP - 5;
   for (const t of crops) if (unlocked(t) && (here === t || !inField)) for (const p of fields[t].plants) if (p.g >= 1) {
-    const d = here === t ? dist(p, hero) : dist(p, GATES[t].out) + (S.stock[t] / GOODS[t].price) * 1.5 - GOODS[t].price * (S.stock[t] < 40 ? 1 : 0); if (d < bd) { bd = d; best = { x: p.x, z: p.z, text: `Harvest ${GOODS[t].name}` }; }
+    const d = here === t ? dist(p, hero) : dist(p, GATES[t].out) + (S.stock[t] / GOODS[t].price) * 1.5 - GOODS[t].price * (S.stock[t] < 40 ? 1 : 0) - (isWild(t) ? 20 : 0); if (d < bd) { bd = d; best = { x: p.x, z: p.z, text: `Harvest ${GOODS[t].name}` }; }
   }
   return best || { x: hero.x, z: hero.z, text: 'Wait for the crops to grow' };
 }
@@ -954,7 +1080,7 @@ let millT = 0, pressT = 0, clock = 0;
 function step(dt) {
   clock += dt; if (stage) stageStep(dt);
   for (const k in fields) updateField(fields[k], dt);
-  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); gooseStep(dt); peelStep(dt); megaStep(dt); ufoStep(dt); chatStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
+  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); gooseStep(dt); peelStep(dt); megaStep(dt); ufoStep(dt); eaterStep(dt); penguinStep(dt); chatStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
   for (const l of lanes) if (laneOpen(l)) { l.wait -= dt; if (l.wait <= 0 && l.q.length < 3) { newCustomer(l); l.wait = rand(0.7, 1.8); } }
   for (const c of people) if (c.live) customerStep(c, dt);
   if (S.lv.mill && S.hopper - landing.hopper >= 2 && S.bags < 40) { millT += dt; if (millT > MILL_TIME) { millT = 0; S.hopper -= 2; S.bags++; } }
@@ -977,9 +1103,9 @@ addEventListener('resize', resize);
 const place = (a, p) => { p.g.position.set(a.x, 0, a.z); p.g.rotation.y = a.dir; };
 function draw(dt) {
   for (const k in pools) pools[k].n = 0;
-  place(hero, hero.p); drawStack(hero); drawGoose(dt); drawUfo();
-  { const g = hero.p.g, s = Math.max(0, hero.slip || 0), k = s > 0.45 ? Math.min(1, (1.25 - s) * 6) : s / 0.45; g.rotation.order = 'YXZ'; g.rotation.x = -1.45 * k; g.position.y = 0.28 * k; if (s > 0.45) g.rotation.y += (1.25 - s) * 14; }
-  drawParty(dt); if (dancing) groove(hero.p, hero, 0);
+  place(hero, hero.p); if (!hero.air) drawStack(hero); drawGoose(dt); drawUfo();
+  if (!hero.air) { const g = hero.p.g, s = Math.max(0, hero.slip || 0), k = s > 0.45 ? Math.min(1, (1.25 - s) * 6) : s / 0.45; g.rotation.order = 'YXZ'; g.rotation.x = -1.45 * k; g.position.y = 0.28 * k; if (s > 0.45) g.rotation.y += (1.25 - s) * 14; }
+  drawWilds(dt); drawParty(dt); if (dancing) groove(hero.p, hero, 0);
   helpers.forEach(h => { place(h, h.p); drawStack(h); });
   for (const c of people) if (c.live) { place(c, c.p); drawStack(c); }
   herd.forEach(a => drawAnimal(a, dt));
@@ -1032,6 +1158,7 @@ function draw(dt) {
   if (!$('shop').hidden) { const k = W < H ? 4.2 : 2; tx += k; tz += k; } // keep the farmer above the shop panel
   if (look) { tx = look.x; tz = look.z; look.t -= dt; if (look.t <= 0) look = null; }
   const e = 1 - Math.exp(-dt * (look ? 2.5 : 6)); focus.x += (tx - focus.x) * e; focus.z += (tz - focus.z) * e;
+  if (hero.air) { focus.x = hero.x; focus.z = hero.z; }
   const back = Math.cos(PITCH) * camDist, tall = Math.min(2.2, stackH(hero.carry) * (hero.columns ? 0.12 : 0.24));
   camera.position.set(focus.x + Math.sin(YAW) * back, 1 + tall + Math.sin(PITCH) * camDist, focus.z + Math.cos(YAW) * back);
   if (shake > 0) camera.position.y += Math.sin(clock * 55) * shake * 0.35;
@@ -1103,6 +1230,7 @@ function settings() {
   ]);
 }
 $('level').onclick = () => { unlock(); sfx.tap(); showLevel(); };
+$('map').onclick = () => { unlock(); sfx.tap(); showMap(); };
 $('goals').onclick = () => { unlock(); sfx.tap(); showGoals(); };
 $('gear').onclick = () => { unlock(); sfx.tap(); settings(); };
 // ================= stages =================
@@ -1135,7 +1263,7 @@ function resetWorld() {
   Object.assign(goose, { mode: 'away', t: rand(...GOOSE.every), carry: [] }); goose.m.visible = false;
   Object.assign(ufo, { mode: 'away', t: rand(...UFO.every), cow: null }); ufo.g.visible = false;
   for (const s of said.splice(0)) s.el.remove();
-  Object.assign(peel, { on: false, t: rand(...PEEL.every) }); peel.m.visible = false; Object.assign(mega, { a: null, t: rand(...MEGA.every) }); hero.slip = shake = 0;
+  Object.assign(peel, { on: false, t: rand(...PEEL.every) }); peel.m.visible = false; hero.air = null; for (const e of eaters) { e.nap = 0; e.left = 0; e.due = 0; } goal.feed = null; Object.assign(mega, { a: null, t: rand(...MEGA.every) }); hero.slip = shake = 0;
   Object.assign(pup, { x: 1, z: 2, mode: 'follow', t: 6, bag: 0 });
   goal.selling = goal.extra = false; goal.taking = null; look = null; pops.clear(); shopKey = ''; tab = 'tools'; millT = pressT = bakeT = fetchT = 0;
   $('tabs').hidden = !!stage; $('shop').hidden = true; $('level').hidden = !!stage; $('quest').hidden = !stage; $('toast').hidden = true;
@@ -1237,4 +1365,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { peel, mega, disco, get dancing() { return dancing; }, goose, ufo, say, said, JOKES, STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { eaters, penguins, flyTo, showMap, look: v => { look = v; },  peel, mega, disco, get dancing() { return dancing; }, goose, ufo, say, said, JOKES, STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };

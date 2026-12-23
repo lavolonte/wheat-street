@@ -14,6 +14,8 @@ Spend what you earn to:
 - Hire farmhands who harvest with you
 - Open corn and pumpkin fields
 - Raise chickens and cows for eggs and milk
+- Explore Giant's Valley and Snowy Peak: feed a hungry giant, meet a yeti and slide on the ice with penguins
+- Get around the big map by cannon
 - Restore the old windmill and turn wheat into flour
 - Bake bread and cakes in your own bakery
 - Build the harvest fair, then open a second farm by the sea
