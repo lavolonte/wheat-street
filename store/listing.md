@@ -22,3 +22,7 @@ One thumb to play. Works offline. No ads and no purchases.
 
 **Category**: Games > Casual (or Simulation)
 **App Store keywords** (100 max): farm,harvest,idle,arcade,wheat,stack,tycoon,relaxing,offline,barn,corn,pumpkin
+
+**Support URL**: https://lavolonte.github.io/wheat-street/
+**Privacy policy URL**: https://lavolonte.github.io/wheat-street/privacy.html
+**App privacy answers**: Data Not Collected

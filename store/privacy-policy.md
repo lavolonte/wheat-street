@@ -6,4 +6,4 @@ Your farm's progress and sound setting are saved only on your own device. Choosi
 
 The game has no ads, no purchases, no analytics and no accounts.
 
-Contact: [your support email]
+Contact: leeclerger54@gmail.com

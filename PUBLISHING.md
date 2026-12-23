@@ -3,7 +3,7 @@
 ## Before any app store
 1. **Check the name.** Search both stores for "Wheat Street" and make sure nobody is using it for a game.
 2. **App ID:** `com.leefarm.wheatstreet`, already set everywhere. It is permanent once published.
-3. **Fill in your support email** in `store/privacy-policy.md` and put that text on any public web page. Both stores ask for its link.
+3. **Support and privacy pages** are in `docs/`. Their links are in `store/listing.md`.
 
 ## Easiest: itch.io (free, no review)
 1. Run `npm install`, then `npm run build`.
