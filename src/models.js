@@ -125,6 +125,20 @@ export function person({ shirt, pants, skin = '#f2bd93', hair = '#5b3426', hat =
   } else if (hat && hatType === 'crown') {
     b.cyl(0.32, 0.29, 0.17, hat, 0, 1.82, -0.02, 0, 0, 0, 14);
     for (let i = 0; i < 6; i++) b.cyl(0, 0.09, 0.2, hat, Math.cos(i * 1.05) * 0.26, 1.98, Math.sin(i * 1.05) * 0.26 - 0.02, 0, 0, 0, 5).ball(0.045, band, Math.cos(i * 1.05) * 0.315, 1.82, Math.sin(i * 1.05) * 0.315 - 0.02, 1, 1, 1, 6);
+  } else if (hat && hatType === 'chicken') {
+    b.ball(0.37, hat, 0, 1.52, -0.02, 1, 1.05, 0.96, 16).ball(0.17, hat, 0, 0.8, -0.3, 1.3, 1.5, 0.8, 8);
+    for (let i = 0; i < 4; i++) b.ball(0.1, '#ff5a4a', 0, 1.96 - i * i * 0.025, 0.14 - i * 0.12, 0.6, 1.3, 1, 7);
+    for (const x of [-0.13, 0.13]) b.ball(0.075, '#fff', x, 1.6, 0.31, 1, 1.2, 0.6, 9).ball(0.04, '#2c2230', x, 1.6, 0.355, 1, 1.2, 0.6, 7);
+    b.cyl(0, 0.12, 0.26, '#ffb03a', 0, 1.47, 0.44, HP, 0, 0, 8).ball(0.07, '#ff5a4a', 0, 1.34, 0.36, 0.9, 1.5, 0.8, 7);
+  } else if (hat && hatType === 'banana') {
+    b.ball(0.38, hat, 0, 1.55, -0.02, 1, 1.15, 0.97, 14).cyl(0.17, 0.35, 0.4, hat, 0, 1.98, -0.06, -0.2, 0, 0, 12).cyl(0.09, 0.17, 0.26, hat, 0, 2.25, -0.16, -0.5, 0, 0, 10).cyl(0.08, 0.09, 0.12, '#6b4a2e', 0, 2.41, -0.26, -0.6, 0, 0, 8);
+    for (const x of [-0.13, 0.13]) b.ball(0.05, '#2c2230', x, 1.57, 0.34, 1, 1.4, 0.6, 8);
+    b.ball(0.09, '#c4622e', 0, 1.42, 0.335, 1.3, 0.45, 0.5, 8);
+  } else if (hat && hatType === 'pumpkin') {
+    for (let i = 0; i < 8; i++) b.ball(0.3, i % 2 ? hat : '#f27a1c', Math.cos(i * 0.785) * 0.24, 1.62, Math.sin(i * 0.785) * 0.24, 1, 1.35, 1, 10);
+    b.cyl(0.05, 0.08, 0.24, '#4d8f3a', 0.02, 2.08, 0, 0, 0, -0.25, 7);
+    for (const x of [-0.17, 0.17]) b.cyl(0.1, 0.1, 0.06, '#ffe27a', x, 1.72, 0.5, HP, 0, 0, 3);
+    b.box(0.36, 0.09, 0.08, '#ffe27a', 0, 1.47, 0.49).box(0.08, 0.07, 0.1, hat, -0.07, 1.5, 0.5).box(0.08, 0.07, 0.1, hat, 0.09, 1.45, 0.5);
   } else if (hat) {
     b.cyl(0.56, 0.58, 0.05, hat, 0, 1.7, -0.02, -0.1, 0, 0, 18);
     b.cyl(0.26, 0.33, 0.26, hat, 0, 1.83, -0.04, -0.1, 0, 0, 14);
@@ -243,6 +257,34 @@ export function chicken(c = '#fffaf0') {
   for (let i = 0; i < 3; i++) k.ball(0.055, '#ff5a4a', 0, 0.9 - i * 0.02, 0.25 - i * 0.08, 0.7, 1.2, 1, 6);
   k.cyl(0, 0.06, 0.14, '#ffb03a', 0, 0.69, 0.4, HP, 0, 0, 6).ball(0.045, '#ff5a4a', 0, 0.6, 0.35, 1, 1.3, 1, 6);
   return k.ball(0.028, '#2c2230', -0.1, 0.75, 0.3, 1, 1, 1, 6).ball(0.028, '#2c2230', 0.1, 0.75, 0.3, 1, 1, 1, 6).mesh();
+}
+export function goose() { // wears a robber's mask, in case anyone was unsure
+  const k = kit(), c = '#fffdf6', o = '#ff9a2e';
+  for (const x of [-0.12, 0.12]) k.cyl(0.03, 0.03, 0.24, o, x, 0.12, 0, 0, 0, 0, 5).box(0.15, 0.03, 0.2, o, x, 0.015, 0.05);
+  k.ball(0.33, c, 0, 0.48, -0.05, 0.95, 0.85, 1.35).cyl(0.09, 0.13, 0.62, c, 0, 0.86, 0.3, 0.12, 0, 0, 10).ball(0.17, c, 0, 1.2, 0.36, 0.95, 1, 1.1).cyl(0, 0.17, 0.32, c, 0, 0.6, -0.55, -1.1, 0, 0, 8);
+  for (const x of [-0.29, 0.29]) k.ball(0.22, '#e8e2d2', x, 0.52, -0.1, 0.35, 0.75, 1.35, 9);
+  k.cyl(0.03, 0.09, 0.28, o, 0, 1.17, 0.64, HP, 0, 0, 8).cyl(0.182, 0.182, 0.1, '#3a2a3a', 0, 1.25, 0.37, 0, 0, 0, 14);
+  for (const x of [-0.09, 0.09]) k.ball(0.05, '#fff', x, 1.25, 0.52, 1, 1, 0.6, 7).ball(0.026, '#2c2230', x, 1.25, 0.55, 1, 1, 0.6, 6);
+  return k.mesh();
+}
+export function ufo() {
+  const g = new THREE.Group(), k = kit();
+  k.ball(1.7, '#b9c6dd', 0, 0, 0, 1, 0.2, 1, 22).cyl(0.8, 1.1, 0.3, '#8fa0c4', 0, 0.3, 0, 0, 0, 0, 18).cyl(0.75, 0.5, 0.3, '#6f7fa8', 0, -0.32, 0, 0, 0, 0, 16);
+  for (let i = 0; i < 10; i++) k.ball(0.13, ['#ff6b5e', '#ffd34a', '#43c59e'][i % 3], Math.cos(i * 0.628) * 1.48, 0.1, Math.sin(i * 0.628) * 1.48, 1, 1, 1, 7);
+  k.ball(0.42, '#7ddb5a', 0, 0.8, 0, 1.1, 1, 1, 12).cyl(0.2, 0.3, 0.3, '#7ddb5a', 0, 0.45, 0);
+  for (const x of [-0.17, 0.17]) k.ball(0.13, '#2c2230', x, 0.86, 0.36, 0.8, 1.3, 0.6, 8).cyl(0.02, 0.02, 0.3, '#5cb83e', x, 1.28, 0, 0, 0, -x * 2, 5).ball(0.06, '#ff8fa8', x * 1.7, 1.44, 0, 1, 1, 1, 7);
+  g.add(k.mesh());
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.7, 1, 20, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: '#d8ff9a', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = -0.4; g.add(beam);
+  return { g, beam };
+}
+export function cowHat(n) { // souvenirs from space
+  const k = kit(), y = 1.78, z = 0.9;
+  if (n === 0) k.cyl(0, 0.24, 0.55, '#ff8fa8', 0, y, z, -0.1, 0, 0, 12).ball(0.09, '#ffd34a', 0, y + 0.3, z - 0.03).cyl(0.17, 0.19, 0.08, '#5cb8f0', 0, y - 0.1, z);
+  else if (n === 1) k.box(0.52, 0.05, 0.52, '#ff8b2b', 0, y - 0.18, z).cyl(0.05, 0.2, 0.55, '#ff8b2b', 0, y + 0.08, z).cyl(0.11, 0.15, 0.13, '#fff', 0, y + 0.08, z);
+  else if (n === 2) k.cyl(0.4, 0.4, 0.05, '#3a2a3a', 0, y - 0.16, z, 0, 0, 0, 16).cyl(0.26, 0.24, 0.45, '#3a2a3a', 0, y + 0.06, z, 0, 0, 0, 16).cyl(0.255, 0.255, 0.1, '#ff5a4a', 0, y - 0.07, z, 0, 0, 0, 16);
+  else for (const x of [-0.14, 0.14]) k.cyl(0.02, 0.02, 0.4, '#5cb83e', x, y + 0.03, z, 0, 0, -x * 2.5, 5).ball(0.1, '#7ddb5a', x * 2.1, y + 0.26, z, 1, 1, 1, 8);
+  return k.mesh();
 }
 export function cow(patch = '#7b4a3a') {
   const k = kit(), c = '#fff6ea';

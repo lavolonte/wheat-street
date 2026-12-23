@@ -65,11 +65,30 @@ export const ANIMALS = {
 export const OUTFITS = [
   { id: 'farmer', name: 'Farmer', cost: 0, look: { shirt: '#ff6f4e', pants: '#22808e', hat: '#ffe08a', band: '#ff6f4e' } },
   { id: 'cowboy', name: 'Cowboy', cost: 600, look: { shirt: '#d9483b', pants: '#4b5f9a', hat: '#9a5b34', band: '#ffe08a', hatType: 'cowboy' } },
+  { id: 'chicken', name: 'Chicken', cost: 900, look: { shirt: '#fffaf0', pants: '#ffb03a', hat: '#fffaf0', hatType: 'chicken' } },
   { id: 'rain', name: 'Raincoat', cost: 2000, look: { shirt: '#ffcf3d', pants: '#f2b92a', hat: '#ffcf3d', band: '#f2a81f', hatType: 'rain' } },
+  { id: 'banana', name: 'Banana', cost: 3500, look: { shirt: '#ffdf4a', pants: '#f2c52a', hat: '#ffdf4a', hatType: 'banana' } },
   { id: 'chef', name: 'Baker', cost: 5000, look: { shirt: '#fff6ea', pants: '#ff8fa8', hat: '#ffffff', hatType: 'chef' } },
+  { id: 'pumpkin', name: 'Pumpkin', cost: 8000, look: { shirt: '#4d8f3a', pants: '#3a6f2e', hat: '#ff8b2b', hatType: 'pumpkin' } },
   { id: 'captain', name: 'Captain', cost: 15000, look: { shirt: '#f7f7ff', pants: '#2f4a8a', hat: '#ffffff', band: '#2f4a8a', hatType: 'captain' } },
   { id: 'royal', name: 'Royal', cost: 50000, look: { shirt: '#8a4bc4', pants: '#5a2f8a', hat: '#ffd34a', band: '#ff5a7a', hatType: 'crown' } },
 ];
+// The goose steals from your basket and runs. `speed` is a share of your own, so you can always catch it.
+export const GOOSE = { every: [55, 95], steal: 6, speed: 0.8, time: 15 };
+export const UFO = { every: [110, 190] };
+export const JOKES = {
+  customer: ['I only came for the queue.', 'Is this wheat or a wig?', 'My other cart is a tractor.', 'I am on a seafood diet. I see food.', 'Do you take buttons?', 'I will eat this in the car.', 'Is the goose for sale?', 'My cat asked me to come.', 'I forgot my shopping list. Again.', 'Nice hat. Is it bread?', 'One day I will buy a salad.', 'I walked here backwards.'],
+  helper: ['I was told there would be naps.', 'My back has a back ache.', 'I named this one Gerald.', 'Boss, the corn is listening.', 'I love my job. Mostly lunch.', 'Do not tell the goose I am here.', 'Is it Friday yet?', 'I am outstanding in my field.', 'I can carry nine. Not ten.'],
+  egg: ['Bawk to work!', 'Why did I cross the road?', 'I came first. Not the egg.', 'You are egg-stra late.', 'Shoo, goose!', 'Who took my egg?!'],
+  milk: ['Moo-ve it!', 'I am in a good moo-d.', 'That was not me.', 'Pardon me.', 'I have seen things. Up there.', 'Got hay?'],
+  dog: ['Who is a good boy? ME!', 'I buried your keys.', 'Sniff sniff. Goose.', 'Ball? Ball? Ball?'],
+  steal: ['HONK! Mine now!', 'Honk honk, silly!', 'Finders keepers! HONK!'],
+  dodge: ['Too slow!', 'Nope! Honk!', 'Missed me!'],
+  caught: ['Fine. Take it.', 'You will hear from my lawyer.', 'I was just holding it for you.', 'Honk... sorry.'],
+  escaped: ['The goose got away! Honk.', 'Goose 1, farmer 0.'],
+  back: ['They had very cold hands.', 'I want a window seat next time.', 'They asked for a selfie.', 'Best holiday ever.'],
+  title: ['Cut it, stack it, sell it.', 'Warning: contains goose.', 'Now with 100% more goose.', 'The cows know something.'],
+};
 export const DOG = { cost: 1500, speed: 7.5, digEvery: [28, 45] };
 export const BAKE_TIME = 1.6;
 export const BOAT = { min: 18, max: 40, speed: 9, bonus: 0.2 }; // bonus is paid for a complete order

@@ -2,7 +2,7 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, UFO, JOKES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
@@ -17,7 +17,7 @@ const fmt = n => n >= 1e6 ? (Math.floor(n / 1e5) / 10) + 'm' : n >= 1e4 ? (Math.
 // ================= saved state =================
 const KEY = 'wheat-street-1';
 const fresh = () => ({
-  money: 0, till: 0, sold: 0, fairSeen: false,
+  money: 0, till: 0, sold: 0, geese: 0, fairSeen: false,
   lv: Object.fromEntries(Object.keys(PADS).map(k => [k, 0])),
   paid: Object.fromEntries(Object.keys(PADS).map(k => [k, 0])),
   up: { pack: 0, blade: 0, boots: 0 },
@@ -417,6 +417,7 @@ function addAnimal(k) {
 }
 function animalStep(a, dt) {
   const A = ANIMALS[a.k], w = WORKS[a.k], feed = S[w.in] - landing[w.in]; a.t -= dt; a.moving = false;
+  if (a.mode === 'ufo') return;
   if (a.mode === 'eat') { if (a.t <= 0) { a.mode = 'roam'; a.full = true; a.make = A.time * rand(0.85, 1.15); a.to = null; } return; }
   if (a.full) {
     a.make -= dt;
@@ -434,9 +435,10 @@ function animalStep(a, dt) {
   else if (a.t <= 0) { const h = A.home; a.to = { x: rand(h[0], h[2]), z: rand(h[1], h[3]) }; }
 }
 function drawAnimal(a, dt) {
-  if (a.moving) a.hop += dt * (a.k === 'egg' ? 16 : 8);
+  a.m.visible = !a.gone; if (a.moving) a.hop += dt * (a.k === 'egg' ? 16 : 8);
   a.m.position.set(a.x, a.moving ? Math.abs(Math.sin(a.hop)) * (a.k === 'egg' ? 0.1 : 0.05) : 0, a.z);
   a.m.rotation.set(a.mode === 'eat' ? (a.k === 'egg' ? 0.35 + Math.sin(a.t * 16) * 0.25 : 0.16 + Math.sin(a.t * 9) * 0.05) : 0, a.dir, a.moving ? Math.sin(a.hop) * 0.05 : 0);
+  if (a.lift > 0) { a.m.position.y = a.lift; a.m.rotation.set(Math.sin(clock * 3) * 0.25, a.dir + clock * 2.5, 0.2); }
 }
 
 // ---- customers ----
@@ -565,6 +567,104 @@ function dogStep(dt) {
   d.moving = !!to; if (to) { if (away > 45) { d.x = hero.x + 1; d.z = hero.z; } else walk(d, route(d, to), DOG.speed * (away > 6 ? 1.5 : 1), dt); }
 }
 
+// ---- the goose: sneaks up, grabs the top of your stack and runs for it ----
+const goose = { m: model.goose(), x: 0, z: 0, dir: 0, hop: 0, mode: 'away', t: 45, carry: [], to: null, moving: false };
+goose.m.scale.setScalar(1.35); goose.m.visible = false; scene.add(goose.m);
+function gooseStep(dt) {
+  const g = goose; if (stage || !playing) { g.m.visible = false; return; }
+  g.t -= dt; const near = dist(g, hero); g.moving = g.mode !== 'away';
+  if (g.mode === 'away') {
+    g.m.visible = false;
+    if (g.t <= 0 && S.lv.helper && hero.carry.length >= 8 && !look && $('shop').hidden) {
+      const a = hero.dir + Math.PI + rand(-0.8, 0.8); g.x = hero.x + Math.sin(a) * 9; g.z = hero.z + Math.cos(a) * 9; g.dir = a + Math.PI; g.mode = 'sneak'; g.t = 14; g.m.visible = true;
+    }
+  } else if (g.mode === 'sneak') {
+    walk(g, hero, upVal('boots') * (near > 5 ? 1.15 : 0.95) + 0.6, dt);
+    if (near < 1.1 && hero.carry.length) {
+      g.carry = hero.carry.splice(-Math.min(GOOSE.steal, Math.ceil(hero.carry.length / 2))); g.mode = 'flee'; g.t = GOOSE.time; g.to = null; g.dash = 1.6; g.dodges = 1;
+      sfx.honk(); setTimeout(() => sfx.honk(), 380); say(g, oneOf(JOKES.steal)); burst(g.x, 0.9, g.z, ['#fff', '#f1ece0'], 12, 1);
+    } else if (g.t <= 0 || !hero.carry.length) gooseOff();
+  } else if (g.mode === 'flee') {
+    if (!g.to || dist(g, g.to) < 0.5) { // run to whichever nearby spot is furthest from the farmer
+      let bd = -1; const zone = zoneOf(g);
+      for (let i = 0; i < 14; i++) { const a = rand(0, 6.3), r = rand(2.5, 7), p = { x: g.x + Math.sin(a) * r, z: g.z + Math.cos(a) * r }; if (!walkable(p.x, p.z) || zoneOf(p) !== zone) continue; const d = dist(p, hero); if (d > bd) { bd = d; g.to = p; } }
+      if (bd < 0) g.to = { x: hero.x + rand(-3, 3), z: hero.z + rand(-3, 3) };
+    }
+    walk(g, g.to, upVal('boots') * (g.dash > 0 ? 1.55 : GOOSE.speed), dt); g.dash -= dt; if (Math.random() < dt * 0.5) sfx.honk();
+    if (near < 1.35 && g.dash <= 0 && g.dodges > 0) { g.dodges--; g.dash = 1.1; g.to = null; sfx.honk(); say(g, oneOf(JOKES.dodge)); burst(g.x, 0.8, g.z, ['#fff', '#f1ece0'], 10, 1); }
+    else if (near < 1.35 && g.dash <= 0) {
+      for (const t of g.carry.splice(0)) gather(hero, t, { x: g.x, y: 0.9, z: g.z });
+      const v = nice(6 * tier() ** 1.7); S.money += v; S.geese++; track('earn', '', v); hud(true); sfx.coin(); sfx.honk(); float('+' + v, hero);
+      say(g, oneOf(JOKES.caught)); burst(g.x, 0.8, g.z, ['#fff', '#f1ece0', '#ffd34a'], 26, 1.3); gooseOff();
+    } else if (g.t <= 0) { nag(oneOf(JOKES.escaped)); sfx.honk(); g.carry = []; gooseOff(); }
+  } else { // flap away over the fence
+    const a = g.dir; g.x += Math.sin(a) * 9 * dt; g.z += Math.cos(a) * 9 * dt;
+    if (g.t <= 0) { g.mode = 'away'; g.t = rand(...GOOSE.every); }
+  }
+}
+function gooseOff() { goose.mode = 'off'; goose.t = 2.4; goose.dir = Math.atan2(goose.x - hero.x, goose.z - hero.z); }
+function drawGoose(dt) {
+  const g = goose; if (!g.m.visible) return;
+  g.hop += dt * 17; const fly_ = g.mode === 'off' ? (2.4 - g.t) * 2.6 : 0;
+  g.m.position.set(g.x, fly_ + Math.abs(Math.sin(g.hop)) * 0.14, g.z); g.m.rotation.set(fly_ ? -0.35 : 0.12, g.dir, Math.sin(g.hop) * 0.16);
+  let y = 0.95; for (const t of g.carry) { put(t, g.x - Math.sin(g.dir) * 0.2, y + GOODS[t].h / 2 + Math.abs(Math.sin(g.hop)) * 0.14, g.z - Math.cos(g.dir) * 0.2, g.dir, 0.85); y += GOODS[t].h * 0.85; }
+}
+
+// ---- the UFO: borrows a cow, brings it back with a hat ----
+const ufo = { ...model.ufo(), mode: 'away', t: 60, cow: null, x: 0, y: 0, z: 0 };
+ufo.g.visible = false; scene.add(ufo.g);
+function ufoStep(dt) {
+  const u = ufo, c = u.cow; if (stage || !playing) return;
+  u.t += u.mode === 'away' ? -dt : dt;
+  const glide = () => { const e = 1 - Math.exp(-dt * 2.6); u.x += (c.x - u.x) * e; u.y += (5.6 - u.y) * e; u.z += (c.z - u.z) * e; return Math.hypot(u.x - c.x, u.z - c.z) < 0.15; };
+  const start = (m, t = 0) => { u.mode = m; u.t = t; };
+  if (u.mode === 'away') {
+    if (u.t > 0 || !S.lv.cows || look) return;
+    u.cow = herd.find(a => a.k === 'milk' && a.mode === 'roam' && dist(a, hero) < 13); if (!u.cow) { u.t = 1; return; }
+    u.cow.mode = 'ufo'; Object.assign(u, { x: u.cow.x - 26, y: 13, z: u.cow.z - 12 }); u.g.visible = true; sfx.ufo(); start('in');
+  } else if (u.mode === 'in') { if (glide()) { start('up'); say(c, 'Moo?'); sfx.moo(); } }
+  else if (u.mode === 'up') { c.lift = u.t * 1.7; if (u.t > 2.3) { c.gone = true; sfx.ufo(); start('off'); } }
+  else if (u.mode === 'off') {
+    u.x += u.t * 40 * dt; u.y += u.t * 12 * dt;
+    if (u.t > 2.6) { if (c.hat) c.m.remove(c.hat); c.hat = model.cowHat(Math.random() * 4 | 0); c.m.add(c.hat); Object.assign(u, { x: c.x - 26, y: 13, z: c.z - 12 }); start('back'); sfx.ufo(); }
+  } else if (u.mode === 'back') { if (glide()) { c.gone = false; start('down'); } }
+  else if (u.mode === 'down') {
+    c.lift = Math.max(0, 3.9 - u.t * 2);
+    if (!c.lift) {
+      c.mode = 'roam'; c.t = 2.5; c.to = null; const v = nice(8 * tier() ** 1.7); S.money += v; track('earn', '', v); hud(true); sfx.coin(); sfx.moo(); float('+' + v, c);
+      say(c, oneOf(JOKES.back)); burst(c.x, 1.2, c.z, party, 24, 1.3); start('leave');
+    }
+  } else { u.x += u.t * 34 * dt; u.y += u.t * 14 * dt; if (u.t > 2.4) { u.g.visible = false; u.cow = null; start('away', rand(...UFO.every)); } }
+}
+function drawUfo() {
+  if (!ufo.g.visible) return;
+  ufo.g.position.set(ufo.x, ufo.y + Math.sin(clock * 4) * 0.15, ufo.z); ufo.g.rotation.set(0, clock * 1.4, Math.sin(clock * 3) * 0.08);
+  ufo.beam.visible = ufo.mode === 'up' || ufo.mode === 'down'; ufo.beam.scale.y = ufo.y - 0.4; ufo.beam.material.opacity = 0.35 + Math.sin(clock * 14) * 0.1;
+}
+
+// ---- everyone has something to say ----
+const said = []; let chatT = 6;
+function say(who, text) {
+  const old = said.findIndex(s => s.who === who); if (old >= 0) said.splice(old, 1)[0].el.remove();
+  const el = document.createElement('div'); el.className = 'say'; el.textContent = text; $('floats').append(el); said.push({ who, el, t: 0 });
+}
+function chatStep(dt) {
+  if (!playing || (chatT -= dt) > 0) return;
+  chatT = rand(6, 11); const near = a => dist(a, hero) < 9;
+  const who = oneOf([...people.filter(c => c.live && near(c)).map(c => [c, 'customer']), ...helpers.filter(near).map(h => [h, 'helper']), ...herd.filter(a => a.mode !== 'ufo' && near(a)).map(a => [a, a.k]), ...(S.dog && near(pup) ? [[pup, 'dog']] : [])]);
+  if (!who || said.length) return;
+  const [a, k] = who, line = oneOf(JOKES[k]); say(a, line);
+  if (k === 'milk' && (line === 'Pardon me.' || line === 'That was not me.')) { sfx.toot(); burst(a.x - Math.sin(a.dir) * 0.9, 0.9, a.z - Math.cos(a.dir) * 0.9, ['#a9d873', '#8cc04b', '#d6f09a'], 16, 0.7); } else if (k === 'milk') sfx.moo(); else if (k === 'egg') sfx.cluck(); else if (k === 'dog') sfx.bark();
+}
+function drawSaid(dt) {
+  for (let i = said.length - 1; i >= 0; i--) {
+    const s = said[i]; s.t += dt; if (s.t > 2.9) { s.el.remove(); said.splice(i, 1); continue; }
+    vp.set(s.who.x, (s.who.p ? 2.5 : 1.7) + (s.who.lift || 0), s.who.z).project(camera);
+    const half = s.el.offsetWidth / 2 + 8, x = clamp((vp.x + 1) * W / 2, half, Math.max(half, W - half));
+    s.el.style.transform = `translate(${x}px,${(1 - vp.y) * H / 2}px) translate(-50%,-100%)`; s.el.style.opacity = Math.min(1, (2.9 - s.t) * 4);
+  }
+}
+
 // ---- daily goals ----
 const dateOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const nice = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(5, Math.round(n / p / 5) * 5 * p); };
@@ -608,6 +708,7 @@ function showLevel() {
   if (n < LEVELS.max) line(`${fmt(LEVELS.xpFor(n + 1) - S.xp)} XP to level ${n + 1}, which pays $${fmt(LEVELS.gift(n + 1))}.`); else line('You have reached the top level.');
   if (next) line(`Next title: ${next[1]}, at level ${next[0]}.`);
   line('Harvest, sell, build and finish daily goals to earn XP.');
+  if (S.geese) line(`Geese caught: ${S.geese}. Same goose every time.`);
   card(`Level ${n} ${titleOf(n)}`, box, [['Back to the farm', () => closeCard(), true]]);
 }
 function track(k, t, n = 1) {
@@ -744,6 +845,7 @@ let look = null;
 function nextPad() { let b = null; for (const id in PADS) if (padOpen(id) && (!b || padLeft(id) < padLeft(b))) b = id; return b; }
 function goal() {
   const cap = upVal('pack'), n = hero.carry.length, next = nextPad(), here = zoneOf(hero), port = PORT.includes(here);
+  if (goose.mode === 'flee' && !stage) return { x: goose.x, z: goose.z, text: 'Catch that goose!' };
   const canSell = p => hero.carry.some(t => isPort(t) === p && S.stock[t] < STOCK_CAP);
   if (n >= cap || goal.selling && n) {
     if (!goal.selling) {
@@ -781,7 +883,7 @@ let millT = 0, pressT = 0, clock = 0;
 function step(dt) {
   clock += dt; if (stage) stageStep(dt);
   for (const k in fields) updateField(fields[k], dt);
-  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
+  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); gooseStep(dt); ufoStep(dt); chatStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
   for (const l of lanes) if (laneOpen(l)) { l.wait -= dt; if (l.wait <= 0 && l.q.length < 3) { newCustomer(l); l.wait = rand(0.7, 1.8); } }
   for (const c of people) if (c.live) customerStep(c, dt);
   if (S.lv.mill && S.hopper - landing.hopper >= 2 && S.bags < 40) { millT += dt; if (millT > MILL_TIME) { millT = 0; S.hopper -= 2; S.bags++; } }
@@ -804,7 +906,11 @@ addEventListener('resize', resize);
 const place = (a, p) => { p.g.position.set(a.x, 0, a.z); p.g.rotation.y = a.dir; };
 function draw(dt) {
   for (const k in pools) pools[k].n = 0;
-  place(hero, hero.p); drawStack(hero);
+  place(hero, hero.p); drawStack(hero); drawGoose(dt); drawUfo();
+  if (playing && !paused && hero.still > 7 && $('shop').hidden) { // left alone for a while, the farmer dances
+    const p = hero.p, b = clock * 7; p.g.position.y = Math.abs(Math.sin(b)) * 0.22; p.g.rotation.y = hero.dir + Math.sin(b / 2) * 0.9 + (Math.floor(clock / 4) % 3 === 0 ? clock * 6 : 0);
+    p.armL.rotation.x = -2.5 + Math.sin(b) * 0.6; p.armR.rotation.x = -2.5 - Math.sin(b) * 0.6; p.legL.rotation.x = Math.sin(b) * 0.6; p.legR.rotation.x = -Math.sin(b) * 0.6;
+  }
   helpers.forEach(h => { place(h, h.p); drawStack(h); });
   for (const c of people) if (c.live) { place(c, c.p); drawStack(c); }
   herd.forEach(a => drawAnimal(a, dt));
@@ -857,7 +963,7 @@ function draw(dt) {
   camera.lookAt(focus.x, 1 + tall, focus.z);
   sun.target.position.set(Math.round(focus.x), 0, Math.round(focus.z)); sun.position.copy(sun.target.position).add(vp.set(-9, 26, 12));
   wind.time.value = clock; wind.who.value.set(hero.x, 0, hero.z);
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); drawSaid(dt);
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; vp.set(f.x, 2.3 + f.t * 1.5, f.z).project(camera); f.el.style.transform = `translate(${(vp.x + 1) * W / 2}px,${(1 - vp.y) * H / 2}px) translate(-50%,-50%)`; f.el.style.opacity = Math.min(1, (1 - f.t) * 3); if (f.t >= 1) { f.el.remove(); floats.splice(i, 1); } }
 }
 const spring = t => t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.5) * (1 - t) ** 2;
@@ -950,6 +1056,9 @@ function resetWorld() {
   for (const k in pads) pads[k].drawn = null;
   Object.assign(hero, { x: 0, z: 1, vx: 0, vz: 0, dir: 0, carry: [], coming: 0, cutting: 0, still: 0 });
   Object.assign(ship, { x: -70, mode: 'in', want: null, got: 0, wait: 0, paid: 0 });
+  Object.assign(goose, { mode: 'away', t: rand(...GOOSE.every), carry: [] }); goose.m.visible = false;
+  Object.assign(ufo, { mode: 'away', t: rand(...UFO.every), cow: null }); ufo.g.visible = false;
+  for (const s of said.splice(0)) s.el.remove();
   Object.assign(pup, { x: 1, z: 2, mode: 'follow', t: 6, bag: 0 });
   goal.selling = goal.extra = false; goal.taking = null; look = null; pops.clear(); shopKey = ''; tab = 'tools'; millT = pressT = bakeT = fetchT = 0;
   $('tabs').hidden = !!stage; $('shop').hidden = true; $('level').hidden = !!stage; $('quest').hidden = !stage; $('toast').hidden = true;
@@ -959,7 +1068,7 @@ let parked = null;
 function startStage(i) {
   if (!home) { // put the player's own farm away safely: land everything in the air first
     for (const f of flying.splice(0)) f.done();
-    S.money += pup.bag; pup.bag = 0;
+    S.money += pup.bag; pup.bag = 0; hero.carry.push(...goose.carry.splice(0));
     parked = { x: hero.x, z: hero.z, dir: hero.dir, carry: hero.carry }; save(); home = S;
   }
   const c = STAGES[i], f = fresh();
@@ -1031,7 +1140,7 @@ $('play').onclick = () => {
   rollDay(); goalDot();
   if (away > 120 && earned > 0) card('Welcome back', `Your farmhands earned you $${fmt(earned)} while you were away.`, [['Collect', () => { S.money += earned; hud(true); save(); closeCard(); }, true]]);
 };
-if (saved) { $('play').textContent = 'Continue'; $('blurb').textContent = 'Your farm is waiting.'; }
+if (saved) { $('play').textContent = 'Continue'; $('blurb').textContent = oneOf(['Your farm is waiting.', ...JOKES.title.slice(1)]); }
 
 // ================= run =================
 refresh();
@@ -1051,4 +1160,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { goose, ufo, say, said, JOKES, STAGES, startStage, leaveStage, showStages, get stage() { return stage; }, get stars() { return stars; }, addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
