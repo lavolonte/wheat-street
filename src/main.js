@@ -2,7 +2,7 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
@@ -23,11 +23,13 @@ const fresh = () => ({
   up: { pack: 0, blade: 0, boots: 0 },
   stock: Object.fromEntries(TYPES.map(t => [t, 0])),
   hopper: 0, bags: 0, cornTrough: 0, eggs: 0, wheatTrough: 0, milk: 0, vat: 0, juiceOut: 0, bakeFlour: 0, bakeEgg: 0, bakeMilk: 0, bread: 0, cake: 0,
-  outfit: 'farmer', owned: { farmer: true }, dog: false, day: { date: '', streak: 0, gift: false, goals: [] }, sound: true,
+  xp: 0, level: 1, outfit: 'farmer', owned: { farmer: true }, dog: false, day: { date: '', streak: 0, gift: false, goals: [] }, sound: true,
 });
 let S = fresh(), saved = null, wiping = false;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage unavailable */ }
 if (saved) for (const k in S) if (k in saved) S[k] = typeof S[k] === 'object' ? { ...S[k], ...saved[k] } : saved[k];
+const levelAt = xp => { let n = 1; while (n < LEVELS.max && xp >= LEVELS.xpFor(n + 1)) n++; return n; };
+if (saved && !('xp' in saved)) { S.xp = S.sold + LEVELS.xp.build * Object.values(S.lv).reduce((a, b) => a + b, 0); S.level = levelAt(S.xp); } // farm from before levels
 sound.on = S.sound;
 function save() {
   if (wiping) return;
@@ -35,7 +37,8 @@ function save() {
 }
 const upVal = k => UPGRADES[k].value(S.up[k]);
 const upCost = k => Math.round(UPGRADES[k].base * UPGRADES[k].grow ** S.up[k] / 5) * 5;
-const priceOf = t => GOODS[t].price * (S.lv.fair ? FAIR_BONUS : 1) * (isPort(t) && S.lv.light ? LIGHT_BONUS : 1);
+// A price like 2.3 becomes 2 or 3 at random, so small level bonuses still count on cheap goods.
+const priceOf = t => Math.floor(Math.random() + (1 + LEVELS.priceStep * (S.level - 1)) * GOODS[t].price * (S.lv.fair ? FAIR_BONUS : 1) * (isPort(t) && S.lv.light ? LIGHT_BONUS : 1));
 // Places that turn one good into another. `in` and `out` name both a spot on the map and a saved count.
 const WORKS = {
   flour: { need: 'mill', src: 'wheat', in: 'hopper', out: 'bags', cap: 60, low: 12, ready: 15, at: { x: -4.6, y: 1.3, z: -4.2 }, feed: 'Feed the mill', take: 'Pick up the flour' },
@@ -575,7 +578,38 @@ function rollDay() {
     { k: 'earn', t: '', n: nice(130 * lv ** 1.8), have: 0, pay: pay * 2, got: false },
   ] }; goalDot(); save();
 }
+const titleOf = n => LEVELS.titles.filter(([l]) => n >= l).at(-1)[1];
+function addXp(n) {
+  S.xp += n;
+  while (S.level < LEVELS.max && S.xp >= LEVELS.xpFor(S.level + 1)) {
+    S.level++; const g = LEVELS.gift(S.level), t = titleOf(S.level), promoted = t !== titleOf(S.level - 1);
+    S.money += g; hud(true);
+    if (playing) { toast(`Level ${S.level}`, promoted ? `New title: ${t}! +$${fmt(g)}` : `+$${fmt(g)} and better prices`); sfx.build(); burst(hero.x, 2.2, hero.z, party, promoted ? 40 : 20, 1.4); }
+  }
+}
+let toastT = 0;
+function toast(big, small) {
+  const el = $('toast'); el.firstChild.textContent = big; el.lastChild.textContent = small; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600);
+}
+let levelKey = '';
+function drawLevel() {
+  const a = LEVELS.xpFor(S.level), b = LEVELS.xpFor(S.level + 1), f = S.level >= LEVELS.max ? 100 : Math.floor((S.xp - a) / (b - a) * 100), key = S.level + ':' + f;
+  if (key === levelKey) return; levelKey = key;
+  $('lvN').textContent = S.level; $('lvT').textContent = titleOf(S.level); $('lvBar').style.width = f + '%';
+}
+function showLevel() {
+  const n = S.level, bonus = Math.round((n - 1) * LEVELS.priceStep * 100), next = LEVELS.titles.find(([l]) => l > n);
+  const box = document.createElement('div'); box.className = 'facts';
+  const line = t => { const p = document.createElement('p'); p.textContent = t; box.append(p); };
+  line(bonus ? `Your goods sell for ${bonus}% more.` : `Every level makes your goods sell for ${LEVELS.priceStep * 100}% more.`);
+  if (n < LEVELS.max) line(`${fmt(LEVELS.xpFor(n + 1) - S.xp)} XP to level ${n + 1}, which pays $${fmt(LEVELS.gift(n + 1))}.`); else line('You have reached the top level.');
+  if (next) line(`Next title: ${next[1]}, at level ${next[0]}.`);
+  line('Harvest, sell, build and finish daily goals to earn XP.');
+  card(`Level ${n} ${titleOf(n)}`, box, [['Back to the farm', () => closeCard(), true]]);
+}
 function track(k, t, n = 1) {
+  if (k !== 'earn') addXp(LEVELS.xp[k]);
   for (const g of S.day.goals) if (g.k === k && g.t === t && g.have < g.n) { g.have = Math.min(g.n, g.have + n); if (g.have >= g.n) { goalDot(); if (playing) { float('Daily goal done!', hero); sfx.build(); } } }
 }
 const goalDot = () => $('goals').classList.toggle('dot', !!S.day.date && (!S.day.gift || S.day.goals.some(g => g.have >= g.n && !g.got)));
@@ -591,7 +625,7 @@ function showGoals() {
     r.append(im, mid, b); box.append(r);
   };
   const D = S.day; row('cash', D.streak > 1 ? `Today's gift, day ${D.streak} in a row` : "Today's gift", 0, 0, giftFor(D.streak, D.lv), D.gift ? 'got' : 'ready', () => { D.gift = true; });
-  for (const g of D.goals) row(g.k === 'earn' ? 'cash' : g.t, g.k === 'earn' ? 'Earn cash' : `${g.k === 'cut' ? 'Harvest' : 'Sell'} ${GOODS[g.t].name}`, g.have, g.n, g.pay, g.got ? 'got' : g.have >= g.n ? 'ready' : 'wait', () => { g.got = true; });
+  for (const g of D.goals) row(g.k === 'earn' ? 'cash' : g.t, g.k === 'earn' ? 'Earn cash' : `${g.k === 'cut' ? 'Harvest' : 'Sell'} ${GOODS[g.t].name}`, g.have, g.n, g.pay, g.got ? 'got' : g.have >= g.n ? 'ready' : 'wait', () => { g.got = true; addXp(LEVELS.xp.goal); });
   card("Today's goals", box, [['Back to the farm', () => closeCard(), true]]);
 }
 
@@ -692,7 +726,7 @@ function heroStep(dt) {
 }
 const party = ['#ff6b5e', '#ffd34a', '#43c59e', '#5cb8f0', '#fff'];
 function built(id) {
-  refresh(id); sfx.build(); save();
+  refresh(id); sfx.build(); addXp(LEVELS.xp.build); save();
   const at = { bakery: [-7.4, 4.6], harbour: [-27.4, 0], vines: [-47.3, 0], press: [-44, -5], light: [-51.5, -12], coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
   burst(at[0], 1.6, at[1], party, 34, 1.7);
   if ((id === 'coop' || id === 'cows') && S.lv[id] === 1) look = { x: 18, z: -13, t: 3 };
@@ -716,8 +750,9 @@ function goal() {
     if (side !== null) { goal.selling = true; return side ? { x: clamp(hero.x, -41.5, -35.5), z: 4.9, text: 'Load up the dock' } : { x: clamp(hero.x, -4.5, 5), z: 4.9, text: 'Sell at the counter' }; }
   }
   goal.selling = false;
-  goal.extra = n >= cap || goal.extra && n > 0;
-  if (goal.extra) return port ? { x: clamp(hero.x, -41.5, -35.5), z: 4.9, text: 'Sell your extras' } : { x: clamp(hero.x, -4.5, 5), z: 4.9, text: 'Sell your extras' };
+  const local = hero.carry.some(t => isPort(t) === port); // something in the basket belongs to this farm
+  goal.extra = n >= cap || goal.extra && local;
+  if (goal.extra) return (local ? port : !port) ? { x: clamp(hero.x, -41.5, -35.5), z: 4.9, text: 'Sell your extras' } : { x: clamp(hero.x, -4.5, 5), z: 4.9, text: 'Sell your extras' };
   if (S.till >= 8 && !port && (S.till > 40 || !next || S.money + S.till >= padLeft(next) || S.till >= 16)) return { ...SPOTS.till, text: 'Collect your cash' };
   if (next && S.money >= padLeft(next)) return { x: PADS[next].x, z: PADS[next].z, text: PADS[next].text };
   const pickups = Object.values(WORKS).filter(w => S.lv[w.need] && !!w.port === port).map(w => [w.out, w.ready, w.take]);
@@ -802,6 +837,7 @@ function draw(dt) {
   arrow.visible = playing && !!task.text && dist(hero, task) > 1.6;
   if (arrow.visible) { const n = route(hero, task), a = Math.atan2(n.x - hero.x, n.z - hero.z), r = 1.55 + Math.sin(clock * 6) * 0.12; arrow.rotation.y = turn(arrow.rotation.y, a, dt * 12); arrow.position.set(hero.x + Math.sin(arrow.rotation.y) * r, 0.05, hero.z + Math.cos(arrow.rotation.y) * r); }
 
+  drawLevel();
   const n = hero.carry.length, cap = upVal('pack');
   $('basket').hidden = !playing || !n || !$('shop').hidden; $('basketN').textContent = n >= cap ? 'Basket full' : `${n} / ${cap}`;
   $('basketBar').style.width = Math.min(100, n / cap * 100) + '%'; $('basket').classList.toggle('full', n >= cap);
@@ -878,11 +914,12 @@ function settings() {
     ['Start a new farm', b => { if (!sure) { sure = true; b.textContent = 'Erase this farm and start over?'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch { /* nothing to erase */ } location.reload(); }],
   ]);
 }
+$('level').onclick = () => { unlock(); sfx.tap(); showLevel(); };
 $('goals').onclick = () => { unlock(); sfx.tap(); showGoals(); };
 $('gear').onclick = () => { unlock(); sfx.tap(); settings(); };
 { const c = pics.cash; $('cashIcon').append(c); }
 $('play').onclick = () => {
-  unlock(); sfx.build(); playing = true; $('title').hidden = true; $('hud').hidden = false; hud();
+  unlock(); sfx.build(); playing = true; $('title').hidden = true; $('hud').hidden = $('level').hidden = false; hud();
   const away = saved?.at ? Math.min((Date.now() - saved.at) / 1000, OFFLINE_MAX_HOURS * 3600) : 0, earned = Math.floor(away * S.lv.helper * OFFLINE_PER_HELPER);
   rollDay(); goalDot();
   if (away > 120 && earned > 0) card('Welcome back', `Your farmhands earned you $${fmt(earned)} while you were away.`, [['Collect', () => { S.money += earned; hud(true); save(); closeCard(); }, true]]);
@@ -907,4 +944,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { addXp, showLevel, ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };

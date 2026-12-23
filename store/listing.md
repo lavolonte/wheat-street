@@ -20,7 +20,7 @@ Spend what you earn to:
 - Load the trading boat with strawberries, grapes and juice
 - Dress up your farmer and adopt a farm dog
 
-New goals and a gift every day.
+Level up from Seedling to Farm legend, with new goals and a gift every day.
 
 
 One thumb to play. Works offline. No ads and no purchases.

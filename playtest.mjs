@@ -31,7 +31,7 @@ const log = await p.evaluate(part => {
     farm.setBot(d < 0.35 || wait > 0 ? { x: 0, z: 0 } : { x: dx / d, z: dz / d });
     step(dt);
     const lv = JSON.stringify(S.lv);
-    if (lv !== seen) { const a = JSON.parse(seen); for (const k in S.lv) if (S.lv[k] !== a[k]) out.push(`${min()} BUILT ${k} ${S.lv[k]}`); seen = lv; }
+    if (lv !== seen) { const a = JSON.parse(seen); for (const k in S.lv) if (S.lv[k] !== a[k]) out.push(`${min()} BUILT ${k} ${S.lv[k]} (level ${S.level})`); seen = lv; }
     if (i % 300 === 0) {
       stuck = dist(hero, last) < 0.4 ? stuck + 1 : 0;
       if (stuck > 2) out.push(`${min()} STUCK? ${g.text} at ${hero.x.toFixed(1)},${hero.z.toFixed(1)} money ${S.money} till ${S.till} stock ${JSON.stringify(S.stock)} carry ${hero.carry.length}`);
@@ -39,6 +39,7 @@ const log = await p.evaluate(part => {
     }
   }
   out.push(`end ${min()} finished=${!!S.lv[last_]} money=${S.money} sold=${S.sold} hopper=${S.hopper} bags=${S.bags} stock=${JSON.stringify(S.stock)}`);
+  out.push(`end level ${S.level} xp ${S.xp}`);
   out.push(`wall ${((performance.now() - t0) / 1000).toFixed(0)}s day ${JSON.stringify(S.day.goals.map(g => [g.k, g.t, g.n, g.have, g.pay]))} bake ${S.bakeFlour},${S.bakeEgg},${S.bakeMilk}`);
   return out;
 }, process.env.PART);

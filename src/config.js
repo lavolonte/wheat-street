@@ -74,6 +74,14 @@ export const DOG = { cost: 1500, speed: 7.5, digEvery: [28, 45] };
 export const BAKE_TIME = 1.6;
 export const BOAT = { min: 18, max: 40, speed: 9, bonus: 0.2 }; // bonus is paid for a complete order
 export const LIGHT_BONUS = 2;      // harbour price multiplier once the lighthouse is lit
+// Farmer levels. `xpFor(n)` is the total experience needed to reach level n.
+export const LEVELS = {
+  max: 50, priceStep: 0.01,
+  xpFor: n => Math.round(40 * (n - 1) ** 1.84),
+  gift: n => Math.max(20, Math.round(3 * n ** 2.1 / 10) * 10),
+  xp: { cut: 1, sell: 1, build: 30, goal: 60 },
+  titles: [[1, 'Seedling'], [5, 'Farmhand'], [10, 'Grower'], [15, 'Harvester'], [20, 'Head farmer'], [27, 'Trader'], [35, 'Harbour master'], [43, 'Land baron'], [50, 'Farm legend']],
+};
 export const FAIR_BONUS = 2;      // price multiplier once the fair is open
 export const OFFLINE_PER_HELPER = 0.04; // cash per second while away
 export const OFFLINE_MAX_HOURS = 2;
