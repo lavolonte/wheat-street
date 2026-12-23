@@ -978,7 +978,7 @@ function drawQuest() {
   const n = starsFor(stage, stage.t), key = [clockText(stage.t), n, ...stage.goals.map(g => g.have)].join();
   if (key === stage.drawn) return; stage.drawn = key;
   $('questT').textContent = clockText(stage.t); $('questS').replaceChildren(starRow(n));
-  stage.goals.forEach((g, i) => { const d = $('questG').children[i]; d.lastChild.textContent = g.k === 'build' ? (g.have ? 'Built' : 'Build it') : `${fmt(g.have)} / ${fmt(g.n)}`; d.className = g.have >= g.n ? 'ok' : ''; });
+  stage.goals.forEach((g, i) => { const d = $('questG').children[i]; d.lastChild.textContent = g.k === 'build' ? (g.have ? 'Built' : 'Build it') : `${{ cut: 'Cut', sell: 'Sell', earn: 'Earn' }[g.k]} ${fmt(g.have)} / ${fmt(g.n)}`; d.className = g.have >= g.n ? 'ok' : ''; });
 }
 function stageStep(dt) {
   if (stage.done) { stage.done += dt; if (stage.done > 1.4 && !stage.shown) { stage.shown = true; stageWon(); } return; }
