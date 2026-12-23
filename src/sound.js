@@ -1,8 +1,10 @@
+import { SOUND } from './config.js';
 // Every sound is synthesised, so there are no audio files to license.
 let ctx, out, musicGain, noiseBuf, nextNote = 0, stepNo = 0;
 export const sound = { on: true };
 
 export function unlock() {
+  if (!SOUND) return;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;

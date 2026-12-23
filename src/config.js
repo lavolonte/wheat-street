@@ -1,4 +1,5 @@
 // All the numbers that shape the game. Change these to rebalance it.
+export const SOUND = false; // true brings back the music, the effects and the Sound button
 export const GOODS = {
   wheat:   { price: 2,  h: 0.17, name: 'wheat' },
   corn:    { price: 5,  h: 0.19, name: 'corn' },

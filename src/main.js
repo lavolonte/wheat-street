@@ -2,7 +2,7 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, PEEL, MEGA, UFO, JOKES, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, LEVELS, STAGES, GOOSE, PEEL, MEGA, UFO, JOKES, SOUND, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
@@ -1098,7 +1098,7 @@ function settings() {
     ['Keep farming', () => closeCard(), true],
     ['Stages', () => showStages()],
     ['Dance party!', () => { closeCard(); hero.still = 8; }],
-    [`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }],
+    ...(SOUND ? [[`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }]] : []),
     ['Start a new farm', b => { if (!sure) { sure = true; b.textContent = 'Erase this farm and start over?'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch { /* nothing to erase */ } location.reload(); }],
   ]);
 }
@@ -1205,7 +1205,7 @@ function stageMenu() {
     ['Keep going', () => closeCard(), true],
     ['Start again', () => startStage(stage.i)],
     ['All stages', () => showStages()],
-    [`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = home.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }],
+    ...(SOUND ? [[`Sound: ${sound.on ? 'on' : 'off'}`, b => { setSound(!sound.on); S.sound = home.sound = sound.on; b.textContent = `Sound: ${sound.on ? 'on' : 'off'}`; save(); }]] : []),
     ['Back to my farm', () => leaveStage()],
   ]);
 }
