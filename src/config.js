@@ -6,12 +6,22 @@ export const GOODS = {
   flour:   { price: 9,  h: 0.26, name: 'flour' },
   milk:    { price: 17, h: 0.44, name: 'milk' },
   pumpkin: { price: 14, h: 0.36, name: 'pumpkins' },
+  bread:   { price: 24, h: 0.24, name: 'bread' },
+  cake:    { price: 62, h: 0.34, name: 'cakes' },
+  berry:   { price: 20, h: 0.24, name: 'strawberries' },
+  grape:   { price: 27, h: 0.24, name: 'grapes' },
+  juice:   { price: 64, h: 0.36, name: 'juice' },
 };
+
+// These are sold to the boat at the harbour; everything else goes to the counter.
+export const PORT_GOODS = ['berry', 'grape', 'juice'];
 
 export const FIELDS = {
   wheat:   { x0: -9.2, x1: 9.2, z0: -26.5, z1: -8.8, gap: 0.98, regrow: 10 },
   corn:    { x0: 10.8, x1: 27, z0: -6.6, z1: 6.6, gap: 1.3, regrow: 15 },
   pumpkin: { x0: -27, x1: -10.8, z0: -6.6, z1: 6.6, gap: 1.75, regrow: 20 },
+  berry:   { x0: -45.8, x1: -31.4, z0: -21, z1: -9, gap: 1.2, regrow: 14 },
+  grape:   { x0: -61.4, x1: -49, z0: -6.4, z1: 6.4, gap: 1.55, regrow: 18 },
 };
 
 // Things you buy by standing on a pad. `cost` has one price per level.
@@ -25,7 +35,15 @@ export const PADS = {
   mill:    { x: -6,   z: -1.9, cost: [700], after: ['corn'], text: 'Restore the old mill' },
   cows:    { x: 2.4,  z: 1.5,  cost: [1600, 3600], after: ['mill', 'coop'], text: 'Bring in cows' },
   pumpkin: { x: -7.2, z: 0.55, cost: [2500], after: ['mill'], text: 'Unlock the pumpkin patch' },
-  fair:    { x: -2.6, z: 1.4,  cost: [12000], after: ['pumpkin', 'cows'], text: 'Open the harvest fair' },
+  bakery:  { x: -5.6, z: 2.7,  cost: [3000], after: ['cows'], full: ['spot'], text: 'Build the bakery' },
+  baker:   { x: 2.4,  z: 1.5,  cost: [5000], after: ['bakery'], full: ['cows'], text: 'Hire a baker' },
+  fair:    { x: 0,    z: 2.7,  cost: [12000], after: ['pumpkin', 'cows', 'bakery'], text: 'Open the harvest fair' },
+  // the harbour farm
+  harbour: { x: 0,    z: 2.7,  cost: [15000], after: ['fair'], text: 'Open the harbour farm' },
+  hands:   { x: -34,  z: -3,   cost: [12000, 24000, 40000], after: ['harbour'], text: 'Hire a harbour hand' },
+  vines:   { x: -44.6, z: 1,   cost: [18000], after: ['harbour'], text: 'Unlock the vineyard' },
+  press:   { x: -44,  z: -2.1, cost: [35000], after: ['vines'], text: 'Build the juice press' },
+  light:   { x: -38.5, z: 0,   cost: [90000], after: ['press'], text: 'Light the lighthouse' },
 };
 
 export const UPGRADES = {
@@ -43,6 +61,19 @@ export const ANIMALS = {
   egg:  { eats: 1, time: 4, each: 4, speed: 1.6, home: [20, -17.6, 26, -12.6] },
   milk: { eats: 2, time: 5, each: 2, speed: 1.1, home: [12.4, -17.4, 17.6, -13.6] },
 };
+// Only for looks. Bought with farm cash in the toolshed.
+export const OUTFITS = [
+  { id: 'farmer', name: 'Farmer', cost: 0, look: { shirt: '#ff6f4e', pants: '#22808e', hat: '#ffe08a', band: '#ff6f4e' } },
+  { id: 'cowboy', name: 'Cowboy', cost: 600, look: { shirt: '#d9483b', pants: '#4b5f9a', hat: '#9a5b34', band: '#ffe08a', hatType: 'cowboy' } },
+  { id: 'rain', name: 'Raincoat', cost: 2000, look: { shirt: '#ffcf3d', pants: '#f2b92a', hat: '#ffcf3d', band: '#f2a81f', hatType: 'rain' } },
+  { id: 'chef', name: 'Baker', cost: 5000, look: { shirt: '#fff6ea', pants: '#ff8fa8', hat: '#ffffff', hatType: 'chef' } },
+  { id: 'captain', name: 'Captain', cost: 15000, look: { shirt: '#f7f7ff', pants: '#2f4a8a', hat: '#ffffff', band: '#2f4a8a', hatType: 'captain' } },
+  { id: 'royal', name: 'Royal', cost: 50000, look: { shirt: '#8a4bc4', pants: '#5a2f8a', hat: '#ffd34a', band: '#ff5a7a', hatType: 'crown' } },
+];
+export const DOG = { cost: 1500, speed: 7.5, digEvery: [28, 45] };
+export const BAKE_TIME = 1.6;
+export const BOAT = { min: 18, max: 40, speed: 9, bonus: 0.2 }; // bonus is paid for a complete order
+export const LIGHT_BONUS = 2;      // harbour price multiplier once the lighthouse is lit
 export const FAIR_BONUS = 2;      // price multiplier once the fair is open
 export const OFFLINE_PER_HELPER = 0.04; // cash per second while away
 export const OFFLINE_MAX_HOURS = 2;

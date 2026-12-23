@@ -8,18 +8,21 @@ const p = await b.newPage({ viewport: { width: 390, height: 844 } });
 const errors = []; p.on('pageerror', e => errors.push(e.message));
 await p.goto(pathToFileURL(process.argv[2] || '.test/index.html').href);
 await p.waitForTimeout(1200); await p.click('#play');
-const log = await p.evaluate(() => {
+// PART=harbour starts just after the fair and plays to the lighthouse.
+const log = await p.evaluate(part => {
   farm.setManual(true);
+  if (part === 'harbour') { for (const k of ['shed', 'cashier', 'corn', 'mill', 'pumpkin', 'bakery', 'baker', 'fair']) farm.S.lv[k] = 1; Object.assign(farm.S.lv, { helper: 6, spot: 2, coop: 2, cows: 2 }); Object.assign(farm.S.up, { pack: 8, blade: 6, boots: 5 }); farm.S.sold = 6000; farm.refresh(); }
+  const last_ = part === 'harbour' ? 'light' : 'fair';
   const { S, hero, step, goal, route, dist, upCost, UPGRADES } = farm, dt = 1 / 30, out = [];
   let seen = JSON.stringify(S.lv), t = 0, g = null, stuck = 0, last = { x: 0, z: 0 }, wait = 0;
   const t0 = performance.now(), min = () => (t / 60).toFixed(1) + 'm ';
-  for (let i = 0; t < 7200 && !S.lv.fair && performance.now() - t0 < 50000; i++, t += dt) {
+  for (let i = 0; t < 7200 && !S.lv[last_] && performance.now() - t0 < 50000; i++, t += dt) {
     if (i % 5 === 0) {
       g = goal();
       const next = Math.min(...Object.keys(UPGRADES).filter(k => S.up[k] < UPGRADES[k].max).map(upCost));
       if (S.lv.shed && !hero.carry.length && next <= S.money && next < 40 + S.sold) g = { x: 6, z: -2.2, text: 'upgrade' };
       if (g.text === 'upgrade' && dist(hero, g) < 1) for (const k in UPGRADES) {
-        if (S.money >= upCost(k) && S.up[k] < UPGRADES[k].max) { document.getElementById('up-' + k).click(); out.push(`${min()} upgrade ${k} ${S.up[k]}`); }
+        if (S.money >= upCost(k) && S.up[k] < UPGRADES[k].max) { document.getElementById('up-' + k)?.click(); out.push(`${min()} upgrade ${k} ${S.up[k]}`); }
       }
     }
     const n = route(hero, g), dx = n.x - hero.x, dz = n.z - hero.z, d = Math.hypot(dx, dz);
@@ -35,9 +38,10 @@ const log = await p.evaluate(() => {
       last = { x: hero.x, z: hero.z };
     }
   }
-  out.push(`end ${min()} finished=${!!S.lv.fair} money=${S.money} sold=${S.sold} hopper=${S.hopper} bags=${S.bags} stock=${JSON.stringify(S.stock)}`);
+  out.push(`end ${min()} finished=${!!S.lv[last_]} money=${S.money} sold=${S.sold} hopper=${S.hopper} bags=${S.bags} stock=${JSON.stringify(S.stock)}`);
+  out.push(`wall ${((performance.now() - t0) / 1000).toFixed(0)}s day ${JSON.stringify(S.day.goals.map(g => [g.k, g.t, g.n, g.have, g.pay]))} bake ${S.bakeFlour},${S.bakeEgg},${S.bakeMilk}`);
   return out;
-});
+}, process.env.PART);
 console.log(log.join('\n')); console.log('errors:', errors.length ? errors : 'none');
 
 if (process.env.SHOTS) {

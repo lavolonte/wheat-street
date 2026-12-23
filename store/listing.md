@@ -15,8 +15,13 @@ Spend what you earn to:
 - Open corn and pumpkin fields
 - Raise chickens and cows for eggs and milk
 - Restore the old windmill and turn wheat into flour
-- Upgrade your basket, sickle and boots
-- Build the harvest fair
+- Bake bread and cakes in your own bakery
+- Build the harvest fair, then open a second farm by the sea
+- Load the trading boat with strawberries, grapes and juice
+- Dress up your farmer and adopt a farm dog
+
+New goals and a gift every day.
+
 
 One thumb to play. Works offline. No ads and no purchases.
 

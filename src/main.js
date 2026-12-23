@@ -2,17 +2,17 @@ import '@fontsource/grandstander/latin-600.css';
 import '@fontsource/grandstander/latin-800.css';
 import './style.css';
 import * as THREE from 'three';
-import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
+import { GOODS, FIELDS, PADS, UPGRADES, STOCK_CAP, HELPER_CARRY, HELPER_SPEED, MILL_TIME, ANIMALS, PORT_GOODS, OUTFITS, DOG, BAKE_TIME, BOAT, LIGHT_BONUS, FAIR_BONUS, OFFLINE_PER_HELPER, OFFLINE_MAX_HOURS } from './config.js';
 import { kit, canvas, texture, mat } from './kit.js';
 import * as model from './models.js';
 import { sfx, sound, setSound, unlock, hush, music } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const TYPES = Object.keys(GOODS);
+const TYPES = Object.keys(GOODS), isPort = t => PORT_GOODS.includes(t), MARKET = TYPES.filter(t => !isPort(t));
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'm' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : String(Math.floor(n));
+const fmt = n => n >= 1e6 ? (Math.floor(n / 1e5) / 10) + 'm' : n >= 1e4 ? (Math.floor(n / 100) / 10) + 'k' : String(Math.floor(n));
 
 // ================= saved state =================
 const KEY = 'wheat-street-1';
@@ -22,7 +22,8 @@ const fresh = () => ({
   paid: Object.fromEntries(Object.keys(PADS).map(k => [k, 0])),
   up: { pack: 0, blade: 0, boots: 0 },
   stock: Object.fromEntries(TYPES.map(t => [t, 0])),
-  hopper: 0, bags: 0, cornTrough: 0, eggs: 0, wheatTrough: 0, milk: 0, sound: true,
+  hopper: 0, bags: 0, cornTrough: 0, eggs: 0, wheatTrough: 0, milk: 0, vat: 0, juiceOut: 0, bakeFlour: 0, bakeEgg: 0, bakeMilk: 0, bread: 0, cake: 0,
+  outfit: 'farmer', owned: { farmer: true }, dog: false, day: { date: '', streak: 0, gift: false, goals: [] }, sound: true,
 });
 let S = fresh(), saved = null, wiping = false;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage unavailable */ }
@@ -34,14 +35,18 @@ function save() {
 }
 const upVal = k => UPGRADES[k].value(S.up[k]);
 const upCost = k => Math.round(UPGRADES[k].base * UPGRADES[k].grow ** S.up[k] / 5) * 5;
-const priceOf = t => GOODS[t].price * (S.lv.fair ? FAIR_BONUS : 1);
+const priceOf = t => GOODS[t].price * (S.lv.fair ? FAIR_BONUS : 1) * (isPort(t) && S.lv.light ? LIGHT_BONUS : 1);
 // Places that turn one good into another. `in` and `out` name both a spot on the map and a saved count.
 const WORKS = {
   flour: { need: 'mill', src: 'wheat', in: 'hopper', out: 'bags', cap: 60, low: 12, ready: 15, at: { x: -4.6, y: 1.3, z: -4.2 }, feed: 'Feed the mill', take: 'Pick up the flour' },
   egg: { need: 'coop', src: 'corn', in: 'cornTrough', out: 'eggs', cap: 30, low: 6, ready: 12, at: { x: 20.6, y: 0.5, z: -11.9 }, feed: 'Feed the chickens', take: 'Collect the eggs' },
   milk: { need: 'cows', src: 'wheat', in: 'wheatTrough', out: 'milk', cap: 30, low: 6, ready: 8, at: { x: 13.6, y: 0.5, z: -11.9 }, feed: 'Feed the cows', take: 'Collect the milk' },
+  juice: { need: 'press', src: 'grape', in: 'vat', out: 'juiceOut', cap: 60, low: 12, ready: 10, at: { x: -44, y: 1.6, z: -5 }, feed: 'Fill the juice press', take: 'Pick up the juice', port: true },
 };
-const unlocked = t => t === 'wheat' || S.lv[WORKS[t]?.need ?? t] > 0;
+const NEEDS = { bread: 'bakery', cake: 'bakery', berry: 'harbour', grape: 'vines' };
+const BAKES = { flour: 'bakeFlour', egg: 'bakeEgg', milk: 'bakeMilk' }, BAKE_CAP = 20;
+const unlocked = t => t === 'wheat' || S.lv[WORKS[t]?.need ?? NEEDS[t] ?? t] > 0;
+const tier = () => TYPES.filter(unlocked).length;
 
 // ================= scene =================
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -82,7 +87,12 @@ const pics = {
   pack: photo(kit().cyl(0.5, 0.38, 0.6, '#d9a35c', 0, 0.3, 0).cyl(0.53, 0.53, 0.1, '#a8683c', 0, 0.6, 0).ball(0.2, '#ffd34a', 0.15, 0.68, 0).ball(0.2, '#ffd34a', -0.2, 0.68, 0.1).mesh()),
   blade: photo(kit().cyl(0.07, 0.07, 0.6, '#a8683c', 0, -0.1, 0).add(new THREE.TorusGeometry(0.45, 0.07, 5, 16, 3.6), '#cfdbe6', -0.35, 0.55, 0, 0, 0, -0.6).mesh(), 0.2, 0.1),
   boots: photo(kit().soft(0.32, 0.6, 0.34, 0.1, '#ff6f4e', 0, 0.4, 0).soft(0.34, 0.26, 0.62, 0.1, '#ff6f4e', 0, 0.14, 0.14).box(0.36, 0.07, 0.66, '#4a2540', 0, 0.02, 0.14).mesh(), 1.1, 0.3),
+  bread: photo(itemMesh('bread', 2)), cake: photo(itemMesh('cake')), berry: photo(itemMesh('berry')), grape: photo(itemMesh('grape')), juice: photo(itemMesh('juice')),
+  bakery: photo(model.bakery(), 0.5, 0.3), press: photo(model.press(), 0.5, 0.35), light: photo(model.lighthouse().g.children[0], 0.5, 0.15), harbour: photo(model.boat(), 0.4, 0.3), dog: photo(model.dog(), 0.7, 0.2),
+  baker: photo(model.person({ shirt: '#fff6ea', pants: '#ff8fa8', hat: '#ffffff', hatType: 'chef' }).g, 0.4, 0.15), hands: photo(model.person({ ...FARMHAND, shirt: '#f7f7ff', pants: '#2f4a8a', hat: '#ffffff', band: '#2f4a8a', hatType: 'captain' }).g, 0.4, 0.15),
 };
+pics.vines = pics.grape;
+for (const o of OUTFITS) pics['fit-' + o.id] = photo(model.person({ ...o.look, hair: '#6b3524', tool: true }).g, 0.4, 0.15);
 { const f = model.fair(); f.cabs.forEach((c, i) => c.position.set(Math.cos(i / 6 * Math.PI) * 3.1, 4.7 + Math.sin(i / 6 * Math.PI) * 3.1, 0)); pics.fair = photo(f.g, 0.4, 0.15); }
 
 // ---- ground ----
@@ -98,7 +108,15 @@ const soil = tiled(128, 9, 9, (c, w) => {
 });
 flat(20.6, 19.4, 0, -0.03, -17.1, soil); flat(18, 14.6, 18.4, -0.03, 0, soil); flat(18, 14.6, -18.4, -0.03, 0, soil);
 flat(17, 16, 18.85, -0.04, -15.5, new THREE.MeshLambertMaterial({ color: '#95d45c' }));
-flat(130, 5, 0, -0.05, 14, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
+flat(17.4, 15, -38.6, 0, 0, tiled(128, 6, 5, (c, w) => {
+  c.fillStyle = '#b98a62'; c.fillRect(0, 0, w, w);
+  for (let i = 0; i < 4; i++) { c.fillStyle = ['#e0b98c', '#d8ae7f', '#e6c298', '#dcb486'][i]; c.fillRect(0, i * 32 + 1, w, 29); c.fillStyle = '#b98a62'; c.fillRect(i * 37 % 128, i * 32, 3, 32); }
+}));
+flat(4.4, 3.8, -28.8, -0.01, 0, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
+flat(17.4, 15, -38.6, -0.03, -15, soil); flat(15, 14.6, -55, -0.03, 0, soil);
+flat(90, 4, -74.5, -0.035, 9, new THREE.MeshLambertMaterial({ color: '#f6dfae' }));
+const sea = flat(100, 90, -79.8, -0.025, 53, new THREE.MeshLambertMaterial({ color: '#3fb6d3' })), foam = flat(100, 0.5, -79.8, -0.02, 8.2, new THREE.MeshLambertMaterial({ color: '#e9fbff' }));
+flat(95, 5, 18, -0.05, 14, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
 flat(16, 6, 0, -0.045, 9.8, new THREE.MeshLambertMaterial({ color: '#efcf94' }));
 flat(18.4, 14.6, 0, 0, 0, tiled(256, 5, 4, (c, w) => {
   c.fillStyle = '#e2b98d'; c.fillRect(0, 0, w, w);
@@ -108,8 +126,10 @@ flat(18.4, 14.6, 0, 0, 0, tiled(256, 5, 4, (c, w) => {
 scene.add(model.scenery(), model.counter());
 scene.add(model.fence([
   [-9.2, -7.3, -2.5, -7.3], [2.5, -7.3, 9.2, -7.3], [-9.2, -7.3, -9.2, -2.4], [-9.2, 2.4, -9.2, 7.3], [9.2, -7.3, 9.2, -2.4], [9.2, 2.4, 9.2, 7.3], [-9.2, 7.3, -7.2, 7.3], [7.2, 7.3, 9.2, 7.3],
-  [-10.3, -7.5, -10.3, -26.8], [10.3, -7.5, 10.3, -9.6], [10.3, -14.4, 10.3, -26.8], [-10.3, -26.8, 10.3, -26.8],
-  [10.3, -7.5, 16, -7.5], [20.8, -7.5, 27.4, -7.5], [10.3, -23.6, 27.4, -23.6], [27.4, -23.6, 27.4, -7.5], [27.4, -7.5, 27.4, 7.5], [9.2, 7.5, 27.4, 7.5], [-10.3, -7.5, -27.4, -7.5], [-27.4, -7.5, -27.4, 7.5], [-9.2, 7.5, -27.4, 7.5],
+  [-10.3, -7.5, -10.3, -26.8],   [-31, -7.5, -36, -7.5], [-41, -7.5, -47.3, -7.5], [-47.3, -7.5, -47.3, -2.4], [-47.3, 2.4, -47.3, 7.4], [-30, -7.5, -30, -2.4], [-30, 2.4, -30, 7.4],
+  [-30.2, -7.5, -30.2, -22], [-47.3, -7.5, -47.3, -22], [-30.2, -22, -47.3, -22], [-47.3, -7.5, -62.5, -7.5], [-62.5, -7.5, -62.5, 7.4], [-47.3, 7.4, -62.5, 7.4],
+  [10.3, -7.5, 10.3, -9.6], [10.3, -14.4, 10.3, -26.8], [-10.3, -26.8, 10.3, -26.8],
+  [10.3, -7.5, 16, -7.5], [20.8, -7.5, 27.4, -7.5], [10.3, -23.6, 27.4, -23.6], [27.4, -23.6, 27.4, -7.5], [27.4, -7.5, 27.4, 7.5], [9.2, 7.5, 27.4, 7.5], [-10.3, -7.5, -27.4, -7.5], [-27.4, -7.5, -27.4, -2.4], [-27.4, 2.4, -27.4, 7.5], [-9.2, 7.5, -27.4, 7.5],
 ]));
 
 // ---- goods, bills and chaff: one instanced mesh each, refilled every frame ----
@@ -165,28 +185,36 @@ function updateField(f, dt) {
   f.all = false;
   if (f.dirty) { f.m.instanceMatrix.needsUpdate = true; f.dirty = false; }
 }
-const CHAFF = { wheat: ['#ffd34a', '#e0a72f'], corn: ['#6cbb45', '#ffd23f'], pumpkin: ['#ff8b2b', '#5aa93e'] };
-function reap(f, p) { p.g = 0; p.by = null; burst(p.x, 0.7, p.z, CHAFF[f.type], 4); }
+const CHAFF = { berry: ['#66bb4a', '#ff3f55'], grape: ['#8a4bc4', '#77bf4a'], wheat: ['#ffd34a', '#e0a72f'], corn: ['#6cbb45', '#ffd23f'], pumpkin: ['#ff8b2b', '#5aa93e'] };
+function reap(f, p, mine) { if (mine) track('cut', f.type); p.g = 0; p.by = null; burst(p.x, 0.7, p.z, CHAFF[f.type], 4); }
 
 // ================= where you can walk =================
-const GATES = { wheat: { in: { x: 0, z: -6.3 }, out: { x: 0, z: -9 } }, corn: { in: { x: 8.2, z: 0 }, out: { x: 10.6, z: 0 } }, pumpkin: { in: { x: -8.2, z: 0 }, out: { x: -10.6, z: 0 } } };
+const GATES = { berry: { in: { x: -38.5, z: -6.2 }, out: { x: -38.5, z: -9 } }, grape: { in: { x: -46, z: 0 }, out: { x: -48.7, z: 0 } }, wheat: { in: { x: 0, z: -6.3 }, out: { x: 0, z: -9 } }, corn: { in: { x: 8.2, z: 0 }, out: { x: 10.6, z: 0 } }, pumpkin: { in: { x: -8.2, z: 0 }, out: { x: -10.6, z: 0 } } };
 // Every way through a fence: zone `a` to zone `b`, with a point on each side and what opens it.
 const DOORS = [
   { a: 'yard', b: 'wheat', pa: GATES.wheat.in, pb: GATES.wheat.out, side: 'x' },
   { a: 'yard', b: 'corn', pa: GATES.corn.in, pb: GATES.corn.out, side: 'z', need: 'corn' },
   { a: 'yard', b: 'pumpkin', pa: GATES.pumpkin.in, pb: GATES.pumpkin.out, side: 'z', need: 'pumpkin' },
+  { a: 'pumpkin', b: 'harbour', pa: { x: -26.1, z: 0 }, pb: { x: -30.9, z: 0 }, side: 'z', need: 'harbour' },
+  { a: 'harbour', b: 'berry', pa: GATES.berry.in, pb: GATES.berry.out, side: 'x' },
+  { a: 'harbour', b: 'grape', pa: GATES.grape.in, pb: GATES.grape.out, side: 'z', need: 'vines' },
   { a: 'corn', b: 'meadow', pa: { x: 18.4, z: -6.2 }, pb: { x: 18.4, z: -8.9 }, side: 'x', need: 'coop' },
   { a: 'wheat', b: 'meadow', pa: { x: 9, z: -12 }, pb: { x: 11.7, z: -12 }, side: 'z', need: 'cows' },
 ];
-const zoneOf = p => p.z < -7.5 ? (p.x > 10.3 ? 'meadow' : 'wheat') : p.x > 9.3 ? 'corn' : p.x < -9.3 ? 'pumpkin' : 'yard';
+const PORT = ['harbour', 'berry', 'grape'];
+const zoneOf = p => p.x < -28.6 ? (p.x < -47.3 ? 'grape' : p.z < -7.5 ? 'berry' : 'harbour') : p.z < -7.5 ? (p.x > 10.3 ? 'meadow' : 'wheat') : p.x > 9.3 ? 'corn' : p.x < -9.3 ? 'pumpkin' : 'yard';
 const RECTS = [[-8.6, -6.7, 8.6, 5.85], [-2.05, -9.4, 2.05, -6], [-9.8, -26.3, 9.8, -8]];
 const SIDE = { corn: [[8, -1.9, 11, 1.9], [9.8, -7, 26.9, 7]], pumpkin: [[-11, -1.9, -8, 1.9], [-26.9, -7, -9.8, 7]] };
 function walkable(x, z) {
   if (x > -7.9 && x < -4.1 && z < -3 && z > -7.2) return false;           // mill
   if (S.lv.shed && x > 4.1 && x < 7.9 && z < -3.3 && z > -7.2) return false; // shed
+  if (S.lv.bakery && x < -6.5 && x > -9 && z > 3.1) return false;
+  if (S.lv.press && x > -46.2 && x < -41.9 && z < -3 && z > -7.2) return false;
   const inside = r => x >= r[0] && z >= r[1] && x <= r[2] && z <= r[3];
   if (S.lv.coop && (inside([11, -18.6, 26.9, -8]) || inside([16.6, -9.5, 20.2, -6]))) return true;
   if (S.lv.cows && inside([9, -13.8, 12, -10.2])) return true;
+  if (S.lv.harbour && [[-31.5, -1.9, -26.5, 1.9], [-46.7, -6.9, -30.6, 5.85], [-40.5, -9.5, -36.5, -6], [-46.7, -21.4, -30.8, -8]].some(inside)) return true;
+  if (S.lv.vines && (inside([-49.5, -1.9, -46, 1.9]) || inside([-62, -7, -47.9, 7]))) return true;
   return RECTS.some(inside) || (S.lv.corn && SIDE.corn.some(inside)) || (S.lv.pumpkin && SIDE.pumpkin.some(inside));
 }
 // Next point to head for, going through gates rather than fences, by the shortest open way.
@@ -228,7 +256,7 @@ function label(x, s, px, py, size, col = '#fff') {
 }
 const pads = {};
 for (const id in PADS) { const d = decal(2.95); d.m.position.x = PADS[id].x; d.m.position.z = PADS[id].z; d.m.visible = false; pads[id] = { id, ...PADS[id], d, drawn: null, pop: 0 }; }
-const padOpen = id => S.lv[id] < PADS[id].cost.length && PADS[id].after.every(a => S.lv[a] > 0);
+const padOpen = id => S.lv[id] < PADS[id].cost.length && PADS[id].after.every(a => S.lv[a] > 0) && (PADS[id].full || []).every(a => S.lv[a] >= PADS[a].cost.length);
 const padCost = id => PADS[id].cost[S.lv[id]];
 const padLeft = id => padCost(id) - S.paid[id];
 function drawPad(p) {
@@ -238,14 +266,15 @@ function drawPad(p) {
   const key = S.lv[p.id] + ':' + S.paid[p.id];
   if (p.drawn === key) return; p.drawn = key;
   diamond(p.d.x, '#4a2540d0', '#fff4dc', S.paid[p.id] / padCost(p.id));
-  p.d.x.drawImage(p.id === 'corn' || p.id === 'pumpkin' ? pics[p.id] : pics[p.id], 73, 42, 110, 110);
+  p.d.x.drawImage(pics[p.id], 73, 42, 110, 110);
   label(p.d.x, fmt(padLeft(p.id)), 128, 174, 42);
   if (p.cost.length > 1) label(p.d.x, `${S.lv[p.id] + 1}/${p.cost.length}`, 190, 108, 25, '#ffd34a');
   p.d.t.needsUpdate = true;
 }
 // Permanent spots: till, tool bench, mill hopper, flour pile
 const SPOTS = { till: { x: 7.2, z: 4.85, pic: 'cash' }, bench: { x: 6, z: -2.2, pic: 'blade' }, hopper: { x: -6, z: -1.9, pic: 'wheat' }, bags: { x: -3, z: -4.9, pic: 'flour' },
-  cornTrough: { x: 20.6, z: -10.5, pic: 'corn' }, eggs: { x: 24.6, z: -10.5, pic: 'egg' }, wheatTrough: { x: 13.6, z: -10.5, pic: 'wheat' }, milk: { x: 16.9, z: -10.5, pic: 'milk' } };
+  cornTrough: { x: 20.6, z: -10.5, pic: 'corn' }, eggs: { x: 24.6, z: -10.5, pic: 'egg' }, wheatTrough: { x: 13.6, z: -10.5, pic: 'wheat' }, milk: { x: 16.9, z: -10.5, pic: 'milk' },
+  bake: { x: -5.6, z: 2.7, pic: 'flour' }, bread: { x: -5.5, z: 0.4, pic: 'bread' }, cake: { x: -3.1, z: 1.5, pic: 'cake' }, vat: { x: -44, z: -2.1, pic: 'grape' }, juiceOut: { x: -40.9, z: -4.9, pic: 'juice' } };
 for (const k in SPOTS) {
   const s = SPOTS[k]; s.d = decal(k === 'bench' ? 2.6 : 2.3); s.d.m.position.x = s.x; s.d.m.position.z = s.z;
   diamond(s.d.x, '#2f8f9d99', '#b8f1ea'); s.d.x.globalAlpha = 0.95; s.d.x.drawImage(pics[s.pic], 68, 66, 120, 120); s.d.t.needsUpdate = true;
@@ -264,6 +293,12 @@ gates.cows = model.gate(); gates.cows.position.set(10.3, 0, -12); scene.add(gate
 const homes = { coop: model.coop(), cows: model.byre() }, troughs = { coop: model.trough(), cows: model.trough() };
 homes.coop.position.set(23.6, 0, -21); homes.cows.position.set(14.4, 0, -21); troughs.coop.position.set(20.6, 0, -11.9); troughs.cows.position.set(13.6, 0, -11.9);
 scene.add(homes.coop, homes.cows, troughs.coop, troughs.cows);
+const bakeryM = model.bakery(); bakeryM.position.set(-7.75, 0, 4.7); bakeryM.rotation.y = Math.PI / 2;
+const pressM = model.press(); pressM.position.set(-44, 0, -5);
+const light = model.lighthouse(); light.g.position.set(-51.5, 0, -12);
+scene.add(bakeryM, pressM, light.g, Object.assign(model.dock(), { name: 'dock' })); scene.getObjectByName('dock').position.x = -38.5;
+gates.harbour = model.gate(); gates.harbour.position.set(-27.4, 0, 0); gates.vines = model.gate(); gates.vines.position.set(-47.3, 0, 0); scene.add(gates.harbour, gates.vines);
+const baker = model.person({ shirt: '#fff6ea', pants: '#ff8fa8', hair: '#3a2a28', skin: '#c98a5e', hat: '#ffffff', hatType: 'chef' }); baker.g.position.set(-6.7, 0, 4.3); baker.g.rotation.y = 1.2; scene.add(baker.g);
 const cashier = model.person(CASHIER); cashier.g.position.set(6.3, 0, 5.6); scene.add(cashier.g);
 const LANES = [-4.6, -1.5, 1.6, 4.7], ORDER = [1, 2, 0, 3];
 const lanes = LANES.map((x, i) => { const l = model.lock(); l.position.set(x, 0.1, 7.4); l.rotation.y = 0.35; l.scale.setScalar(1.3); scene.add(l); return { x, i, lock: l, q: [], wait: rand(0, 1) }; });
@@ -278,20 +313,30 @@ function refresh(id) {
   fair.g.visible = !!S.lv.fair; cashier.g.visible = !!S.lv.cashier;
   gates.corn.visible = !S.lv.corn; gates.pumpkin.visible = !S.lv.pumpkin;
   lanes.forEach(l => l.lock.visible = !laneOpen(l));
-  while (helpers.length < S.lv.helper) addHelper();
-  const m = { coop: homes.coop, cows: homes.cows, shed: shedM, mill: mill.g, fair: fair.g, cashier: cashier.g, helper: helpers.at(-1)?.p.g }[id];
+  bakeryM.visible = S.lv.bakery > 0; baker.g.visible = S.lv.baker > 0; pressM.visible = S.lv.press > 0; light.g.visible = S.lv.light > 0;
+  for (const k of ['bake', 'bread', 'cake']) SPOTS[k].d.m.visible = S.lv.bakery > 0;
+  gates.harbour.visible = !S.lv.harbour; gates.vines.visible = !S.lv.vines;
+  while (helpers.filter(h => !h.port).length < S.lv.helper) addHelper();
+  while (helpers.filter(h => h.port).length < S.lv.hands) addHelper(true);
+  $('goals').hidden = !S.lv.helper; if (id === 'helper') rollDay();
+  const m = { bakery: bakeryM, baker: baker.g, press: pressM, light: light.g, hands: helpers.filter(h => h.port).at(-1)?.p.g, coop: homes.coop, cows: homes.cows, shed: shedM, mill: mill.g, fair: fair.g, cashier: cashier.g, helper: helpers.filter(h => !h.port).at(-1)?.p.g }[id];
   if (m) pops.set(m, 0);
 }
 
 // ================= people =================
 const hero = { p: model.person({ shirt: '#ff6f4e', pants: '#22808e', hair: '#6b3524', hat: '#ffe08a', band: '#ff6f4e', tool: true }), x: 0, z: 1, vx: 0, vz: 0, dir: 0, carry: [], coming: 0, cutting: 0, still: 0, lean: { x: 0, z: 0 } };
 scene.add(hero.p.g);
+function dress(id) {
+  const o = OUTFITS.find(f => f.id === id) || OUTFITS[0]; S.outfit = o.id;
+  scene.remove(hero.p.g); hero.p = model.person({ ...o.look, hair: '#6b3524', tool: true }); scene.add(hero.p.g);
+}
+if (S.outfit !== 'farmer') dress(S.outfit);
 const helpers = [];
 const SHIRTS = ['#5cb8f0', '#c77de0', '#43c59e', '#ffb03a', '#ff8fa8', '#fff1d6'];
-function addHelper() {
-  const i = helpers.length, p = model.person({ ...FARMHAND, shirt: SHIRTS[i], hair: ['#3a2a28', '#d9a03c', '#5b3426', '#222', '#b5532c', '#8a8088'][i], skin: ['#c98a5e', '#f2bd93', '#8d5a3c', '#f6cda8', '#f2bd93', '#a86c48'][i] });
+function addHelper(port = false) {
+  const i = helpers.filter(h => !!h.port === port).length, p = model.person({ ...FARMHAND, ...(port ? { pants: '#2f4a8a', hat: '#ffffff', band: '#2f4a8a', hatType: 'captain' } : {}), shirt: port ? '#f7f7ff' : SHIRTS[i], hair: ['#3a2a28', '#d9a03c', '#5b3426', '#222', '#b5532c', '#8a8088'][i], skin: ['#c98a5e', '#f2bd93', '#8d5a3c', '#f6cda8', '#f2bd93', '#a86c48'][i] });
   scene.add(p.g);
-  helpers.push({ i, p, x: 1 + i * 0.7, z: -1, dir: 0, carry: [], coming: 0, cutting: 0, plant: null, act: 0, lean: { x: 0, z: 0 }, dropping: false });
+  helpers.push({ i, p, port, x: (port ? -37 : 1) + i * 0.7, z: -1, dir: 0, carry: [], coming: 0, cutting: 0, plant: null, act: 0, lean: { x: 0, z: 0 }, dropping: false });
 }
 function walk(a, to, speed, dt) {
   const dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz), step = speed * dt;
@@ -318,7 +363,7 @@ function drawStack(a) {
 
 // ---- helpers ----
 function helperStep(h, dt) {
-  const jobs = ['wheat', S.lv.corn && 'corn', S.lv.mill && 'flour', S.lv.pumpkin && 'pumpkin', S.lv.coop && 'egg', S.lv.cows && 'milk'].filter(Boolean);
+  const jobs = h.port ? ['berry', S.lv.vines && 'grape', S.lv.press && 'juice'].filter(Boolean) : ['wheat', S.lv.corn && 'corn', S.lv.mill && 'flour', S.lv.pumpkin && 'pumpkin', S.lv.coop && 'egg', S.lv.cows && 'milk'].filter(Boolean);
   const job = jobs[h.i % jobs.length], w = WORKS[job];
   h.act -= dt; h.cutting = Math.max(0, h.cutting - dt);
   let to = null; const top = h.carry.at(-1);
@@ -326,7 +371,7 @@ function helperStep(h, dt) {
   else if (h.carry.length >= HELPER_CARRY || h.dropping) {
     h.dropping = h.carry.length > 0;
     const mills = w && top === w.src;
-    to = mills ? { x: SPOTS[w.in].x + 0.4, z: SPOTS[w.in].z + 0.3 } : { x: -4.2 + h.i * 1.7, z: 4.9 };
+    to = mills ? { x: SPOTS[w.in].x + 0.4, z: SPOTS[w.in].z + 0.3 } : { x: h.port ? -41 + h.i * 2.4 : -4.2 + h.i * 1.7, z: 4.9 };
     if (h.dropping && dist(h, to) < 0.3) {
       to = null;
       if (h.act <= 0 && (mills ? S[w.in] < w.cap : S.stock[top] < STOCK_CAP)) { h.act = 0.07; h.carry.pop(); mills ? toWork(h, w) : toCounter(h, top); }
@@ -352,9 +397,9 @@ function helperStep(h, dt) {
 }
 
 // ---- counter, mill ----
-const pileX = t => ({ wheat: -5.4, corn: -3.2, egg: -1.05, flour: 1.1, milk: 3.2, pumpkin: 5.35 })[t];
+const pileX = t => isPort(t) ? { berry: -41.5, grape: -38.5, juice: -35.5 }[t] : -5.6 + MARKET.indexOf(t) * 1.6;
 const incoming = Object.fromEntries(TYPES.map(t => [t, 0]));
-const landing = { hopper: 0, cornTrough: 0, wheatTrough: 0 };
+const landing = { vat: 0, hopper: 0, cornTrough: 0, wheatTrough: 0 };
 function toCounter(a, t) { incoming[t]++; S.stock[t]++; fly(t, backOf(a)(), () => ({ x: pileX(t), y: 1.1 + Math.min(S.stock[t], 24) * 0.05, z: 6.55 }), 0.3, () => { incoming[t]--; if (a === hero) sfx.pop(12); }); }
 function toWork(a, w) { landing[w.in]++; S[w.in]++; fly(w.src, backOf(a)(), () => w.at, 0.35, () => { landing[w.in]--; if (a === hero) sfx.pop(6); }); }
 
@@ -377,7 +422,7 @@ function animalStep(a, dt) {
     }
   } else if (feed >= A.eats) {
     const at = { x: w.at.x + a.lane, z: w.at.z - (a.k === 'egg' ? 0.65 : 1.5) };
-    if (walk(a, at, A.speed * 1.5, dt)) { S[w.in] -= A.eats; a.mode = 'eat'; a.t = 1; a.dir = 0; } else a.moving = true;
+    if (walk(a, at, A.speed * 1.5, dt)) { S[w.in] = Math.max(0, S[w.in] - A.eats); a.mode = 'eat'; a.t = 1; a.dir = 0; } else a.moving = true;
     return;
   }
   if (a.to) { a.moving = true; if (walk(a, a.to, A.speed, dt)) { a.to = null; a.t = rand(0.8, 3); } }
@@ -405,9 +450,11 @@ const LOOKS = [
   { shirt: '#5cb8f0', pants: '#e9d7b0', hair: '#1f1b22', skin: '#8d5a3c', skirt: true }, { shirt: '#ff8fa8', pants: '#3f6f8a', hair: '#c9c1c4', hat: '#8fd0c8', band: '#fff' },
 ];
 const people = [], spare = [];
+const oneOf = a => a[Math.random() * a.length | 0];
 function wants() {
-  const all = TYPES.filter(unlocked), have = all.filter(t => S.stock[t] > 0);
-  const t = have.length && Math.random() < 0.75 ? have[Math.random() * have.length | 0] : all[Math.random() * all.length | 0];
+  const all = MARKET.filter(unlocked), have = all.filter(t => S.stock[t] > 0);
+  const piled = have.sort((a, b) => S.stock[b] - S.stock[a]).slice(0, 2); // people like a good display
+  const t = have.length && Math.random() < 0.8 ? oneOf(Math.random() < 0.5 ? piled : have) : all[Math.random() * all.length | 0];
   return { t, n: 1 + (Math.random() * (2 + Math.min(4, S.sold / 45 | 0)) | 0) };
 }
 function newCustomer(l) {
@@ -439,16 +486,115 @@ function customerStep(c, dt) {
     if (c.got < n && c.act <= 0 && S.stock[t] - incoming[t] > 0) {
       c.act = 0.13; c.got++; c.wait = 0; S.stock[t]--; S.sold++;
       c.coming++; fly(t, { x: pileX(t), y: 1.4, z: 6.6 }, backOf(c), 0.3, () => { c.coming--; c.carry.push(t); });
-      sale(c, priceOf(t));
-    } else if (c.got < n && c.wait > 8) { const o = TYPES.find(k => S.stock[k] > 0); if (o) { c.want = { t: o, n: c.want.n }; } c.wait = 0; }
+      sale(c, priceOf(t), t);
+    } else if (c.got < n && c.wait > 8) { const o = MARKET.find(k => S.stock[k] > 0); if (o) { c.want = { t: o, n: c.want.n }; } c.wait = 0; }
     if (c.got >= n && !c.coming) { c.leaving = 1; c.l.q.shift(); burst(c.x, 2, c.z, ['#ff8fa8', '#ffd34a', '#fff'], 6, 0.7); }
   }
   model.animate(c.p, dt, !there, 0.8, c.carry.length > 0);
 }
-function sale(c, v) {
+function sale(c, v, t) {
+  track('sell', t); track('earn', '', v);
   if (S.lv.cashier) { S.money += v; fly('cash', { x: c.x, y: 1.2, z: c.z }, () => ({ x: cashier.g.position.x, y: 1.1, z: 5.6 }), 0.45, () => { hud(); sfx.coin(); float('+' + v, cashier.g.position); }); }
   else fly('cash', { x: c.x, y: 1.2, z: c.z }, () => ({ x: SPOTS.till.x, y: 0.3 + bills() * 0.01, z: SPOTS.till.z }), 0.45, () => { S.till += v; sfx.coin(); });
 }
+// ---- bakery ----
+const landed = { bakeFlour: 0, bakeEgg: 0, bakeMilk: 0 }; // still in the air
+let bakeT = 0, fetchT = 0;
+function toBake(t, from, quiet) { const k = BAKES[t]; landed[k]++; S[k]++; fly(t, from, () => ({ x: -7.2, y: 1, z: 4.4 }), 0.4, () => { landed[k]--; if (!quiet) sfx.pop(8); }); }
+function bakeStep(dt) {
+  if (!S.lv.bakery) return;
+  const has = k => S[k] - landed[k];
+  if (S.lv.baker && (fetchT -= dt) <= 0) { // the baker helps themself to goods on the counter
+    fetchT = 0.35;
+    for (const t in BAKES) if (S[BAKES[t]] < 6 && S.stock[t] - incoming[t] > 3) { S.stock[t]--; toBake(t, { x: pileX(t), y: 1.4, z: 6.6 }, true); break; }
+  }
+  const cake = has('bakeFlour') > 0 && has('bakeEgg') > 0 && has('bakeMilk') > 0, t = cake ? 'cake' : 'bread';
+  if (has('bakeFlour') < 1 || !cake && S.lv.baker && S.stock.bread >= 20 || S[t] >= 30) return;
+  if ((bakeT += dt) < BAKE_TIME) return;
+  bakeT = 0; S.bakeFlour--; if (cake) { S.bakeEgg--; S.bakeMilk--; }
+  const from = { x: -7, y: 1.2, z: 4.2 };
+  if (S.lv.baker && S.stock[t] < STOCK_CAP) { incoming[t]++; S.stock[t]++; fly(t, from, () => ({ x: pileX(t), y: 1.4, z: 6.55 }), 0.6, () => { incoming[t]--; }, 2); }
+  else fly(t, from, () => ({ x: SPOTS[t].x, y: 0.4, z: SPOTS[t].z }), 0.5, () => { S[t]++; }, 2);
+}
+
+// ---- harbour boat ----
+const DOCK_X = -38.5, ship = { m: model.boat(), x: -95, mode: 'in', want: null, got: 0, act: 0, wait: 0, shown: '', paid: 0 };
+ship.b = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false })); ship.b.scale.set(2.1, 1.75, 1); ship.b.position.set(-0.6, 3.6, 0); ship.b.renderOrder = 5; ship.m.add(ship.b); scene.add(ship.m);
+function boatOrder() {
+  const all = PORT_GOODS.filter(unlocked), have = all.filter(t => S.stock[t] >= 8), from = have.length ? have : all;
+  return { t: from[Math.random() * from.length | 0], n: Math.round(rand(BOAT.min, BOAT.max) * (S.lv.hands ? 1 : 0.6)) };
+}
+function boatStep(dt) {
+  const s = ship; s.m.visible = S.lv.harbour > 0; if (!S.lv.harbour) return;
+  s.wait += dt;
+  if (s.mode === 'in') { s.x += Math.min(BOAT.speed, Math.max(0.6, (DOCK_X - s.x) * 1.4)) * dt; if (s.x > DOCK_X - 0.15) { s.mode = 'load'; s.want = boatOrder(); s.got = s.paid = s.wait = 0; if (PORT.includes(zoneOf(hero))) sfx.horn(); } }
+  else if (s.mode === 'load') {
+    const { t, n } = s.want; s.act -= dt;
+    if (s.got < n && s.act <= 0 && S.stock[t] - incoming[t] > 0) {
+      const v = priceOf(t); s.act = 0.08; s.got++; s.wait = 0; S.stock[t]--; S.sold++; s.paid += v; S.money += v; track('sell', t); track('earn', '', v);
+      fly(t, { x: pileX(t), y: 1.3, z: 6.6 }, () => ({ x: s.x + 1, y: 0.9, z: 10.9 }), 0.4, () => { hud(true); if (PORT.includes(zoneOf(hero))) { sfx.coin(); float('+' + v, { x: s.x, z: 9 }); } });
+    } else if (s.got < n && s.wait > 9) { const o = PORT_GOODS.find(k => S.stock[k] > 0); if (o && o !== t) s.want = { t: o, n }; s.wait = 0; }
+    if (s.got >= n) { const tip = Math.round(s.paid * BOAT.bonus); S.money += tip; track('earn', '', tip); s.mode = 'out'; s.wait = 0; hud(true); if (PORT.includes(zoneOf(hero))) { floats.length < 9 && float(`Full boat bonus $${fmt(tip)}`, { x: s.x, z: 7 }); sfx.horn(); burst(s.x, 2, 10.6, party, 20, 1.4); } }
+  } else { s.x += Math.min(BOAT.speed, 0.8 + s.wait * 4) * dt; if (s.x > -8) { s.x = -80; s.mode = 'in'; } }
+}
+
+// ---- the dog: fetches cash from the till, or digs some up ----
+const pup = { m: model.dog(), x: 1, z: 2, dir: 0, hop: 0, mode: 'follow', t: 6, to: null, bag: 0 };
+pup.m.scale.setScalar(1.15); scene.add(pup.m);
+function dogStep(dt) {
+  const d = pup; d.m.visible = S.dog; if (!S.dog) return;
+  d.t -= dt; let to = null; const away = dist(d, hero);
+  if (d.mode === 'follow') {
+    if (!S.lv.cashier && S.till >= 6 && zoneOf(hero) === 'yard') d.mode = 'till';
+    else if (d.t <= 0 && away < 4) { d.mode = 'dig'; d.to = { x: d.x + rand(-1, 1), z: d.z + rand(-1, 1) }; if (!walkable(d.to.x, d.to.z)) d.to = { x: d.x, z: d.z }; d.t = 1.5; }
+    else if (away > 1.7) to = hero;
+  } else if (d.mode === 'till') {
+    to = SPOTS.till; if (dist(d, to) < 0.6) { d.bag = S.till; S.till = 0; d.mode = 'bring'; to = null; sfx.bark(); }
+  } else if (d.mode === 'bring') {
+    to = hero; if (away < 1.4) { S.money += d.bag; float('+' + d.bag, hero); d.bag = 0; hud(true); sfx.coin(); d.mode = 'follow'; to = null; }
+  } else if (d.mode === 'dig') {
+    if (dist(d, d.to) > 0.1 && d.t > 1) to = d.to;
+    else { d.hop += dt * 22; if (Math.random() < dt * 14) burst(d.x, 0.2, d.z, ['#8d5442', '#c98d55'], 2, 0.7); }
+    if (d.t <= 0) { const v = 6 * tier() ** 2; S.money += v; track('earn', '', v); burst(d.x, 0.5, d.z, ['#43c59e', '#ffd34a'], 12, 1); float('+' + v, d); hud(true); sfx.bark(); sfx.coin(); d.mode = 'follow'; d.t = rand(...DOG.digEvery); }
+  }
+  d.moving = !!to; if (to) { if (away > 45) { d.x = hero.x + 1; d.z = hero.z; } else walk(d, route(d, to), DOG.speed * (away > 6 ? 1.5 : 1), dt); }
+}
+
+// ---- daily goals ----
+const dateOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const nice = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.max(5, Math.round(n / p / 5) * 5 * p); };
+const giftFor = (streak, lv = tier()) => nice(45 * lv ** 1.7 * (1 + Math.min(streak, 7) / 3));
+function rollDay() {
+  const t = dateOf(new Date()); if (!S.lv.helper || t <= S.day.date) return;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const pick = list => list[Math.random() * list.length | 0], lv = tier(), crops = Object.keys(FIELDS).filter(unlocked), goods = TYPES.filter(unlocked), pay = nice(35 * lv ** 1.7);
+  const c = pick(crops), g = pick(goods.length > 1 ? goods.filter(x => x !== c) : goods);
+  S.day = { date: t, streak: S.day.date === dateOf(y) ? S.day.streak + 1 : 1, gift: false, lv, goals: [
+    { k: 'cut', t: c, n: { wheat: 120, corn: 70, pumpkin: 40, berry: 90, grape: 60 }[c], have: 0, pay, got: false },
+    { k: 'sell', t: g, n: Math.max(15, nice(420 / (GOODS[g].price + 4))), have: 0, pay, got: false },
+    { k: 'earn', t: '', n: nice(130 * lv ** 1.8), have: 0, pay: pay * 2, got: false },
+  ] }; goalDot(); save();
+}
+function track(k, t, n = 1) {
+  for (const g of S.day.goals) if (g.k === k && g.t === t && g.have < g.n) { g.have = Math.min(g.n, g.have + n); if (g.have >= g.n) { goalDot(); if (playing) { float('Daily goal done!', hero); sfx.build(); } } }
+}
+const goalDot = () => $('goals').classList.toggle('dot', !!S.day.date && (!S.day.gift || S.day.goals.some(g => g.have >= g.n && !g.got)));
+function showGoals() {
+  rollDay();
+  const box = document.createElement('div'); box.className = 'goals';
+  const row = (pic, text, have, n, pay, state, claim) => {
+    const r = document.createElement('div'), im = canvas(96, 96, c => c.drawImage(pics[pic], 0, 0, 96, 96)), mid = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button');
+    s.textContent = text; mid.append(s);
+    if (n) { const u = document.createElement('u'), i = document.createElement('i'), sm = document.createElement('small'); i.style.width = have / n * 100 + '%'; u.append(i); sm.textContent = `${fmt(have)} / ${fmt(n)}`; mid.append(u, sm); }
+    b.textContent = state === 'got' ? 'Done' : `$${fmt(pay)}`; b.disabled = state !== 'ready'; if (state === 'ready') b.className = 'main';
+    b.onclick = () => { claim(); S.money += pay; hud(true); sfx.build(); goalDot(); save(); showGoals(); };
+    r.append(im, mid, b); box.append(r);
+  };
+  const D = S.day; row('cash', D.streak > 1 ? `Today's gift, day ${D.streak} in a row` : "Today's gift", 0, 0, giftFor(D.streak, D.lv), D.gift ? 'got' : 'ready', () => { D.gift = true; });
+  for (const g of D.goals) row(g.k === 'earn' ? 'cash' : g.t, g.k === 'earn' ? 'Earn cash' : `${g.k === 'cut' ? 'Harvest' : 'Sell'} ${GOODS[g.t].name}`, g.have, g.n, g.pay, g.got ? 'got' : g.have >= g.n ? 'ready' : 'wait', () => { g.got = true; });
+  card("Today's goals", box, [['Back to the farm', () => closeCard(), true]]);
+}
+
 const bills = () => Math.min(90, Math.ceil(S.till / 2));
 
 // ================= input =================
@@ -486,8 +632,9 @@ function heroStep(dt) {
   const w = wish(), sp = upVal('boots'), ease = 1 - Math.exp(-dt * 14), want = Math.hypot(w.x, w.z);
   hero.vx += (w.x * sp - hero.vx) * ease; hero.vz += (w.z * sp - hero.vz) * ease;
   const nx = hero.x + hero.vx * dt, nz = hero.z + hero.vz * dt;
-  if (walkable(nx, hero.z)) hero.x = nx; else hero.vx = 0;
-  if (walkable(hero.x, nz)) hero.z = nz; else hero.vz = 0;
+  const trapped = !walkable(hero.x, hero.z); // a building just went up on this spot
+  if (trapped || walkable(nx, hero.z)) hero.x = nx; else hero.vx = 0;
+  if (trapped || walkable(hero.x, nz)) hero.z = nz; else hero.vz = 0;
   if (want > 0.05) hero.dir = turn(hero.dir, Math.atan2(w.x, w.z), dt * 13);
   hero.still = want > 0.05 ? 0 : hero.still + dt;
   hero.cutting = Math.max(0, hero.cutting - dt);
@@ -500,17 +647,26 @@ function heroStep(dt) {
     const R = upVal('blade'), cx = hero.x + Math.sin(hero.dir) * 0.45, cz = hero.z + Math.cos(hero.dir) * 0.45;
     for (const p of f.plants) {
       if (p.g < 1 || Math.abs(p.x - cx) > R || Math.abs(p.z - cz) > R || Math.hypot(p.x - cx, p.z - cz) > R) continue;
-      reap(f, p); gather(hero, f.type, { x: p.x, y: 0.6, z: p.z }); hero.cutting = 0.22; sfx.cut();
+      reap(f, p, true); gather(hero, f.type, { x: p.x, y: 0.6, z: p.z }); hero.cutting = 0.22; sfx.cut();
       if (hero.carry.length + hero.coming >= cap) break;
     }
   }
   actT -= dt; payT -= dt;
   if (actT <= 0) {
     const fast = Math.max(0.018, 0.05 - hero.carry.length * 0.0006);
-    if (hero.z > 4 && hero.x < 5.9 && hero.carry.length) {
-      const i = hero.carry.findLastIndex(t => S.stock[t] < STOCK_CAP);
+    const zone = zoneOf(hero), atDock = zone === 'harbour' && hero.z > 4 && Math.abs(hero.x - DOCK_X) < 5;
+    if ((atDock || zone === 'yard' && hero.z > 4 && hero.x < 5.9) && hero.carry.some(t => isPort(t) === atDock)) {
+      const i = hero.carry.findLastIndex(t => isPort(t) === atDock && S.stock[t] < STOCK_CAP);
       if (i >= 0) { const [t] = hero.carry.splice(i, 1); toCounter(hero, t); actT = fast; }
-      else if (hero.still > 0.2) nag('Counter is full');
+      else if (hero.still > 0.25) { // no room left: extras go at half price, so nobody waits around
+        const j = hero.carry.findLastIndex(t => isPort(t) === atDock), [t] = hero.carry.splice(j, 1), v = Math.ceil(priceOf(t) / 2);
+        S.money += v; S.sold++; track('sell', t); track('earn', '', v); actT = 0.045; nag('Extras sell at half price');
+        fly(t, backOf(hero)(), () => ({ x: hero.x, y: 1, z: 7 }), 0.3, () => { hud(true); sfx.coin(); });
+      }
+    }
+    if (S.lv.bakery) {
+      if (over(hero, SPOTS.bake)) { const i = hero.carry.findLastIndex(t => BAKES[t] && S[BAKES[t]] < BAKE_CAP); if (i >= 0) { const [t] = hero.carry.splice(i, 1); toBake(t, backOf(hero)()); actT = fast; } }
+      for (const t of ['bread', 'cake']) if (over(hero, SPOTS[t]) && S[t] > 0 && hero.carry.length + hero.coming < cap) { S[t]--; gather(hero, t, { x: SPOTS[t].x, y: 0.5, z: SPOTS[t].z }); actT = 0.05; }
     }
     for (const t in WORKS) {
       const k = WORKS[t]; if (!S.lv[k.need]) continue;
@@ -537,29 +693,40 @@ function heroStep(dt) {
 const party = ['#ff6b5e', '#ffd34a', '#43c59e', '#5cb8f0', '#fff'];
 function built(id) {
   refresh(id); sfx.build(); save();
-  const at = { coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
+  const at = { bakery: [-7.4, 4.6], harbour: [-27.4, 0], vines: [-47.3, 0], press: [-44, -5], light: [-51.5, -12], coop: [18.4, -7.5], cows: [10.3, -12], shed: [6, -5], mill: [-6, -4.9], corn: [9.2, 0], pumpkin: [-9.2, 0], cashier: [6.3, 5.6], fair: [hero.x, hero.z] }[id] || [PADS[id].x, PADS[id].z];
   burst(at[0], 1.6, at[1], party, 34, 1.7);
   if ((id === 'coop' || id === 'cows') && S.lv[id] === 1) look = { x: 18, z: -13, t: 3 };
-  if (id === 'fair') { S.fairSeen = true; look = { x: -15, z: -13, t: 4 }; setTimeout(() => card('The fair is open!', `You brought Wheat Street back to life. Customers now pay ${FAIR_BONUS === 2 ? 'double' : FAIR_BONUS + '×'}, and you can keep farming for as long as you like.`, [['Keep farming', closeCard2, true]]), 3600); }
+  if (id === 'harbour') look = { x: -37, z: 1, t: 4.5 };
+  if (id === 'light') { look = { x: -48, z: -8, t: 4.5 }; setTimeout(() => card('The lighthouse is lit!', 'Your farms run from the wheat fields to the sea. Boats now pay double, and there are new goals every day.', [['Keep farming', () => closeCard(), true]]), 4200); }
+  if (id === 'fair') { S.fairSeen = true; look = { x: -15, z: -13, t: 4 }; setTimeout(() => card('The fair is open!', `You brought Wheat Street back to life. Customers now pay ${FAIR_BONUS === 2 ? 'double' : FAIR_BONUS + '×'}, and there is a new place to save up for: the harbour farm.`, [['Keep farming', () => closeCard(), true]]), 3600); }
 }
-const closeCard2 = () => closeCard();
 let look = null;
 
 // ================= what to do next =================
 function nextPad() { let b = null; for (const id in PADS) if (padOpen(id) && (!b || padLeft(id) < padLeft(b))) b = id; return b; }
 function goal() {
-  const cap = upVal('pack'), n = hero.carry.length, next = nextPad(), room = n && hero.carry.some(t => S.stock[t] < STOCK_CAP);
+  const cap = upVal('pack'), n = hero.carry.length, next = nextPad(), here = zoneOf(hero), port = PORT.includes(here);
+  const canSell = p => hero.carry.some(t => isPort(t) === p && S.stock[t] < STOCK_CAP);
   if (n >= cap || goal.selling && n) {
-    if (!goal.selling) for (const t in WORKS) { const w = WORKS[t]; if (S.lv[w.need] && hero.carry.includes(w.src) && S[w.in] < w.low) return { x: SPOTS[w.in].x, z: SPOTS[w.in].z, text: w.feed }; }
-    if (room) { goal.selling = true; return { x: clamp(hero.x, -5, 5), z: 4.9, text: 'Sell at the counter' }; }
+    if (!goal.selling) {
+      for (const t in WORKS) { const w = WORKS[t]; if (S.lv[w.need] && !!w.port === port && hero.carry.includes(w.src) && S[w.in] < w.low) return { x: SPOTS[w.in].x, z: SPOTS[w.in].z, text: w.feed }; }
+      if (S.lv.bakery && !S.lv.baker && !port && hero.carry.some(t => BAKES[t] && S[BAKES[t]] < 5)) return { x: SPOTS.bake.x, z: SPOTS.bake.z, text: 'Stock the bakery' };
+    }
+    const side = canSell(port) ? port : canSell(!port) && n > cap / 2 ? !port : null;
+    if (side !== null) { goal.selling = true; return side ? { x: clamp(hero.x, -41.5, -35.5), z: 4.9, text: 'Load up the dock' } : { x: clamp(hero.x, -4.5, 5), z: 4.9, text: 'Sell at the counter' }; }
   }
   goal.selling = false;
-  if (S.till >= 8 && (S.till > 40 || !next || S.money + S.till >= padLeft(next) || S.till >= 16)) return { ...SPOTS.till, text: 'Collect your cash' };
+  goal.extra = n >= cap || goal.extra && n > 0;
+  if (goal.extra) return port ? { x: clamp(hero.x, -41.5, -35.5), z: 4.9, text: 'Sell your extras' } : { x: clamp(hero.x, -4.5, 5), z: 4.9, text: 'Sell your extras' };
+  if (S.till >= 8 && !port && (S.till > 40 || !next || S.money + S.till >= padLeft(next) || S.till >= 16)) return { ...SPOTS.till, text: 'Collect your cash' };
   if (next && S.money >= padLeft(next)) return { x: PADS[next].x, z: PADS[next].z, text: PADS[next].text };
-  for (const t in WORKS) { const w = WORKS[t]; if (S.lv[w.need] && S[w.out] >= (goal.taking === t ? 1 : w.ready) && n < cap - (goal.taking === t ? 0 : 5)) { goal.taking = t; return { x: SPOTS[w.out].x, z: SPOTS[w.out].z, text: w.take }; } }
+  const pickups = Object.values(WORKS).filter(w => S.lv[w.need] && !!w.port === port).map(w => [w.out, w.ready, w.take]);
+  if (S.lv.bakery && !S.lv.baker && !port) pickups.push(['cake', 6, 'Collect the cakes'], ['bread', 8, 'Collect the bread']);
+  for (const [k, ready, text] of pickups) if (S[k] >= (goal.taking === k ? 1 : ready) && n < cap - (goal.taking === k ? 0 : 5)) { goal.taking = k; return { x: SPOTS[k].x, z: SPOTS[k].z, text }; }
   goal.taking = null;
-  let best = null, bd = 1e9; const here = zoneOf(hero);
-  for (const t of ['wheat', 'corn', 'pumpkin']) if (unlocked(t) && (here === t || here === 'yard' || here === 'meadow')) for (const p of fields[t].plants) if (p.g >= 1) {
+  // Once the harbour is open the farmhands look after the old farm, so point to the sea.
+  let best = null, bd = 1e9; const crops = S.lv.harbour ? ['berry', 'grape'] : ['wheat', 'corn', 'pumpkin'], inField = crops.includes(here) && S.stock[here] < STOCK_CAP - 5;
+  for (const t of crops) if (unlocked(t) && (here === t || !inField)) for (const p of fields[t].plants) if (p.g >= 1) {
     const d = here === t ? dist(p, hero) : dist(p, GATES[t].out) + (S.stock[t] / GOODS[t].price) * 1.5 - GOODS[t].price * (S.stock[t] < 40 ? 1 : 0); if (d < bd) { bd = d; best = { x: p.x, z: p.z, text: `Harvest ${GOODS[t].name}` }; }
   }
   return best || { x: hero.x, z: hero.z, text: 'Wait for the crops to grow' };
@@ -568,17 +735,18 @@ const arrowShape = new THREE.Shape([[0, 0.62], [0.52, 0.02], [0.2, 0.02], [0.2, 
 const arrow = new THREE.Group();
 for (const [s, c, y] of [[1.35, '#4a2540', 0], [1, '#fffbe8', 0.01]]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: c, depthWrite: false, transparent: true, opacity: s > 1 ? 0.5 : 1 })); m.scale.setScalar(s); m.position.y = y; m.renderOrder = 2 + (s === 1); arrow.add(m); }
 scene.add(arrow);
-let task = { text: '' }, taskT = 0;
+let task = { text: '' }, taskT = 0, dayT = 0;
 
 // ================= the simulation =================
-let millT = 0, clock = 0;
+let millT = 0, pressT = 0, clock = 0;
 function step(dt) {
   clock += dt;
   for (const k in fields) updateField(fields[k], dt);
-  heroStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
+  heroStep(dt); bakeStep(dt); boatStep(dt); dogStep(dt); helpers.forEach(h => helperStep(h, dt)); herd.forEach(a => animalStep(a, dt));
   for (const l of lanes) if (laneOpen(l)) { l.wait -= dt; if (l.wait <= 0 && l.q.length < 3) { newCustomer(l); l.wait = rand(0.7, 1.8); } }
   for (const c of people) if (c.live) customerStep(c, dt);
   if (S.lv.mill && S.hopper - landing.hopper >= 2 && S.bags < 40) { millT += dt; if (millT > MILL_TIME) { millT = 0; S.hopper -= 2; S.bags++; } }
+  if (S.lv.press && S.vat - landing.vat >= 2 && S.juiceOut < 40) { pressT += dt; if (pressT > MILL_TIME) { pressT = 0; S.vat -= 2; S.juiceOut++; } }
   for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.t += dt / f.dur; if (f.t >= 1) { flying.splice(i, 1); f.done(); } }
   for (let i = chaff.length - 1; i >= 0; i--) { const b = chaff[i]; b.t += dt; b.vy -= 11 * dt; b.x += b.vx * dt; b.y = Math.max(0.04, b.y + b.vy * dt); b.z += b.vz * dt; if (b.t > 0.95) chaff.splice(i, 1); }
 }
@@ -601,14 +769,21 @@ function draw(dt) {
   helpers.forEach(h => { place(h, h.p); drawStack(h); });
   for (const c of people) if (c.live) { place(c, c.p); drawStack(c); }
   herd.forEach(a => drawAnimal(a, dt));
+  for (const t of ['bread', 'cake', 'juice']) { const k = WORKS[t]?.out || t, s = SPOTS[k]; for (let i = 0; i < S[k]; i++) put(t, s.x + (i % 2 - 0.5) * 0.72, 0.15 + (i >> 2) * GOODS[t].h, s.z + ((i % 4 >> 1) - 0.5) * 0.6); }
+  ship.m.position.set(ship.x, 0.1 + Math.sin(clock * 1.6) * 0.07, 10.9); ship.m.rotation.z = Math.sin(clock * 1.3) * 0.025;
+  ship.b.visible = ship.mode === 'load' && ship.got < ship.want.n;
+  if (ship.b.visible) { const k = ship.want.t + (ship.want.n - ship.got); if (ship.shown !== k) { ship.shown = k; ship.b.material.map = bubbleTex(ship.want.t, ship.want.n - ship.got); ship.b.material.needsUpdate = true; } }
+  foam.position.z = 8.1 + Math.sin(clock * 0.9) * 0.18; light.beam.rotation.y = clock * 0.7;
+  if (S.dog) { if (pup.moving) pup.hop += dt * 15; const dig = pup.mode === 'dig' && !pup.moving; pup.m.position.set(pup.x, pup.moving ? Math.abs(Math.sin(pup.hop)) * 0.13 : 0, pup.z); pup.m.rotation.set(dig ? 0.4 + Math.sin(pup.hop) * 0.1 : 0, pup.dir, pup.moving || dig ? 0 : Math.sin(clock * 9) * 0.03); }
+  if (S.lv.baker) model.animate(baker, dt, false, 1, false, S.bakeFlour > 0 ? (clock % 1) + 0.01 : 0);
   for (const t of ['egg', 'milk']) {
     const w = WORKS[t], s = SPOTS[w.out], n = Math.min(16, Math.ceil((S[w.in] - landing[w.in]) / 2)), gap = GOODS[t].h;
     for (let i = 0; i < n; i++) put(w.src, w.at.x - 0.72 + (i % 8) * 0.2, 0.42 + (i >> 3) * 0.14, w.at.z, 0.2 + (i % 3) * 0.2, 0.7);
     for (let i = 0; i < S[w.out]; i++) put(t, s.x + (i % 3 - 1) * 0.64, 0.15 + gap * 0.25 + (i / 9 | 0) * gap, s.z + ((i % 9 / 3 | 0) - 1) * 0.55);
   }
   for (const t of TYPES) {
-    const per = GOODS[t].h, n = Math.min(S.stock[t] - incoming[t], 30);
-    for (let i = 0; i < n; i++) put(t, pileX(t) + (i % 3 - 1) * (t === 'pumpkin' ? 0.62 : 0.58), 1.04 + per / 2 + (i / 3 | 0) * per, 6.72, Math.PI / 2, 0.82);
+    const per = GOODS[t].h, n = Math.min(S.stock[t] - incoming[t], 24);
+    for (let i = 0; i < n; i++) put(t, pileX(t) + (i % 2 - 0.5) * 0.66, (isPort(t) ? 0.88 : 1.04) + per / 2 + (i >> 1) * per * 0.9, 6.72, Math.PI / 2, 0.84);
   }
   for (let i = 0, n = bills(); i < n; i++) { const s = i % 9; put('cash', SPOTS.till.x + (s % 3 - 1) * 0.6, 0.06 + (i / 9 | 0) * 0.08, SPOTS.till.z + ((s / 3 | 0) - 1) * 0.38); }
   for (let i = 0; i < Math.min(S.bags, 40); i++) put('flour', SPOTS.bags.x + (i % 2 - 0.5) * 0.72, 0.14 + (i / 4 | 0) * 0.25, SPOTS.bags.z + ((i % 4 / 2 | 0) - 0.5) * 0.55);
@@ -623,7 +798,7 @@ function draw(dt) {
   if (S.lv.fair) { fair.wheel.rotation.z = clock * 0.25; fair.cabs.forEach((c, i) => { const a = clock * 0.25 + i / 6 * Math.PI; c.position.set(Math.cos(a) * 3.1, 4.7 + Math.sin(a) * 3.1, 0); }); }
   cashier.g.rotation.y = 0.15 + Math.sin(clock * 1.5) * 0.12; model.animate(cashier, dt, false);
 
-  taskT -= dt; if (taskT <= 0 && playing) { taskT = 0.15; task = goal(); if ($('task').textContent !== task.text) $('task').textContent = task.text; }
+  taskT -= dt; if (taskT <= 0 && playing) { taskT = 0.15; if ((dayT -= 1) <= 0) { dayT = 60; rollDay(); } task = goal(); if ($('task').textContent !== task.text) $('task').textContent = task.text; }
   arrow.visible = playing && !!task.text && dist(hero, task) > 1.6;
   if (arrow.visible) { const n = route(hero, task), a = Math.atan2(n.x - hero.x, n.z - hero.z), r = 1.55 + Math.sin(clock * 6) * 0.12; arrow.rotation.y = turn(arrow.rotation.y, a, dt * 12); arrow.position.set(hero.x + Math.sin(arrow.rotation.y) * r, 0.05, hero.z + Math.cos(arrow.rotation.y) * r); }
 
@@ -634,6 +809,7 @@ function draw(dt) {
   // camera
   let tx = hero.x + hero.vx * 0.25, tz = hero.z + hero.vz * 0.25;
   if (!playing) { tx = 0.5 + Math.sin(clock * 0.2) * 1.5; tz = -3; }
+  if (!$('shop').hidden) { const k = W < H ? 4.2 : 2; tx += k; tz += k; } // keep the farmer above the shop panel
   if (look) { tx = look.x; tz = look.z; look.t -= dt; if (look.t <= 0) look = null; }
   const e = 1 - Math.exp(-dt * (look ? 2.5 : 6)); focus.x += (tx - focus.x) * e; focus.z += (tz - focus.z) * e;
   const back = Math.cos(PITCH) * camDist, tall = Math.min(2.2, stackH(hero.carry) * (hero.columns ? 0.12 : 0.24));
@@ -662,20 +838,35 @@ function hud(bump) {
   if (bump && !bumpT) { $('money').classList.add('bump'); bumpT = setTimeout(() => { $('money').classList.remove('bump'); bumpT = 0; }, 200); }
   if (!$('shop').hidden) drawShop();
 }
-const upBtns = {};
-for (const k in UPGRADES) {
-  const b = document.createElement('button'); b.className = 'up'; b.id = 'up-' + k;
-  const pic = canvas(160, 160, x => x.drawImage(pics[k], 0, 0)); pic.style.cssText = 'width:54px;height:54px';
-  const name = document.createElement('span'), s = document.createElement('small'), c = document.createElement('b');
-  name.textContent = UPGRADES[k].name; b.append(pic, name, s, c); $('ups').append(b); upBtns[k] = { b, s, c };
-  b.addEventListener('click', () => { const cost = upCost(k); if (S.up[k] >= UPGRADES[k].max || S.money < cost) return; S.money -= cost; S.up[k]++; sfx.build(); burst(hero.x, 2, hero.z, party, 18, 1.2); hud(); drawShop(); save(); });
+let tab = 'tools';
+function tile(id, pic, name, small, price, off, click) {
+  const b = document.createElement('button'), im = canvas(160, 160, x => x.drawImage(pics[pic], 0, 0)), n = document.createElement('span'), s = document.createElement('small'), c = document.createElement('b');
+  b.className = 'up'; b.id = id; b.disabled = off; n.textContent = name; s.textContent = small; c.textContent = price; b.append(im, n); if (small) b.append(s); b.append(c);
+  b.addEventListener('click', () => { click(); shopKey = ''; hud(); drawShop(); save(); }); return b;
 }
+const treat = () => { sfx.build(); burst(hero.x, 2, hero.z, party, 18, 1.2); };
+let shopKey = '';
 function drawShop() {
-  for (const k in UPGRADES) { const u = UPGRADES[k], { b, s, c } = upBtns[k], full = S.up[k] >= u.max; s.textContent = u.show(u.value(S.up[k] + (full ? 0 : 1))); c.textContent = full ? 'Maxed' : fmt(upCost(k)); b.disabled = full || S.money < upCost(k); }
+  // Rebuild only when something changed, so a press is never lost halfway.
+  const key = [tab, JSON.stringify(S.up), S.outfit, JSON.stringify(S.owned), S.dog, ...Object.keys(UPGRADES).map(k => S.money >= upCost(k)), ...OUTFITS.map(o => S.money >= o.cost), S.money >= DOG.cost].join();
+  if (key === shopKey) return; shopKey = key;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+  if (tab === 'tools') $('ups').replaceChildren(...Object.keys(UPGRADES).map(k => {
+    const u = UPGRADES[k], full = S.up[k] >= u.max, cost = upCost(k);
+    return tile('up-' + k, k, u.name, u.show(u.value(S.up[k] + (full ? 0 : 1))), full ? 'Maxed' : fmt(cost), full || S.money < cost, () => { S.money -= cost; S.up[k]++; treat(); });
+  }));
+  else if (tab === 'clothes') $('ups').replaceChildren(...OUTFITS.map(o => {
+    const own = S.owned[o.id], on = S.outfit === o.id;
+    return tile('fit-' + o.id, 'fit-' + o.id, o.name, '', on ? 'Wearing' : own ? 'Wear' : fmt(o.cost), on || !own && S.money < o.cost, () => { if (!own) { S.money -= o.cost; S.owned[o.id] = true; } dress(o.id); treat(); });
+  }));
+  else $('ups').replaceChildren(tile('buy-dog', 'dog', 'Farm dog', 'Follows you, fetches cash and digs up more', S.dog ? 'Yours' : fmt(DOG.cost), S.dog || S.money < DOG.cost, () => { S.money -= DOG.cost; S.dog = true; pup.x = hero.x + 1; pup.z = hero.z; pup.t = 8; treat(); sfx.bark(); }));
+  $('ups').className = tab;
 }
+function setTab(t) { tab = t; drawShop(); }
+for (const b of $('tabs').children) b.onclick = () => { sfx.tap(); setTab(b.dataset.tab); };
 let closeCard = () => {};
 function card(title, text, buttons) {
-  letGo(); $('cardT').textContent = title; $('cardP').textContent = text; $('cardB').replaceChildren(...buttons.map(([t, fn, main]) => { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = () => { sfx.tap(); fn(b); }; return b; }));
+  letGo(); $('cardT').textContent = title; $('cardP').replaceChildren(text); $('cardB').replaceChildren(...buttons.map(([t, fn, main]) => { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = () => { sfx.tap(); fn(b); }; return b; }));
   paused = true; $('card').hidden = false; $('cardB').firstChild.focus({ preventScroll: true });
   closeCard = () => { $('card').hidden = true; paused = false; };
 }
@@ -687,11 +878,13 @@ function settings() {
     ['Start a new farm', b => { if (!sure) { sure = true; b.textContent = 'Erase this farm and start over?'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch { /* nothing to erase */ } location.reload(); }],
   ]);
 }
+$('goals').onclick = () => { unlock(); sfx.tap(); showGoals(); };
 $('gear').onclick = () => { unlock(); sfx.tap(); settings(); };
 { const c = pics.cash; $('cashIcon').append(c); }
 $('play').onclick = () => {
   unlock(); sfx.build(); playing = true; $('title').hidden = true; $('hud').hidden = false; hud();
   const away = saved?.at ? Math.min((Date.now() - saved.at) / 1000, OFFLINE_MAX_HOURS * 3600) : 0, earned = Math.floor(away * S.lv.helper * OFFLINE_PER_HELPER);
+  rollDay(); goalDot();
   if (away > 120 && earned > 0) card('Welcome back', `Your farmhands earned you $${fmt(earned)} while you were away.`, [['Collect', () => { S.money += earned; hud(true); save(); closeCard(); }, true]]);
 };
 if (saved) { $('play').textContent = 'Continue'; $('blurb').textContent = 'Your farm is waiting.'; }
@@ -714,4 +907,4 @@ addEventListener('pagehide', () => { if (playing) save(); });
 resize();
 Promise.all([document.fonts.load(`800 40px Grandstander`), document.fonts.load(`600 16px Grandstander`)]).catch(() => {}).finally(() => { for (const id in pads) pads[id].drawn = null; requestAnimationFrame(frame); });
 
-if (import.meta.env.MODE === 'test') window.farm = { herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };
+if (import.meta.env.MODE === 'test') window.farm = { ship, pup, dress, showGoals, zoneOf, built, drawShop, setTab, herd, SPOTS, photo, itemMesh, model, get S() { return S; }, hero, helpers, lanes, people, step, draw, goal, route, dist, walkable, upCost, UPGRADES, renderer, resize, setBot: b => { bot = b; }, setManual: b => { manual = b; }, get paused() { return paused; }, close: () => closeCard(), refresh, hud };

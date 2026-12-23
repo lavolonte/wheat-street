@@ -42,6 +42,8 @@ export const sfx = {
   pop(n = 0) { if (limit('pop', 35)) tone(330 * 2 ** (Math.min(n, 30) / 24), 0.09, 'sine', 0.22, 0, out, 1.5); },
   coin() { if (limit('coin', 45)) { tone(1050, 0.08, 'square', 0.05); tone(1570, 0.16, 'square', 0.05, 0.05); } },
   pay() { if (limit('pay', 60)) tone(620, 0.06, 'triangle', 0.18, 0, out, 0.8); },
+  bark() { if (limit('bark', 900)) [0, 0.16].forEach(t => tone(430, 0.09, 'sawtooth', 0.07, t, out, 0.6)); },
+  horn() { if (limit('horn', 2500)) { tone(196, 0.7, 'sawtooth', 0.05); tone(294, 0.7, 'sawtooth', 0.04); } },
   cluck() { if (limit('cluck', 700)) [0, 0.09, 0.2].forEach((t, i) => tone(i === 2 ? 760 : 520, 0.07, 'triangle', 0.12, t, out, 0.7)); },
   moo() { if (limit('moo', 1500)) tone(170, 0.6, 'sawtooth', 0.05, 0, out, 0.75); },
   tap() { tone(520, 0.07, 'triangle', 0.25, 0, out, 1.3); },

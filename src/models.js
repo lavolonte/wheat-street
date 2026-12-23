@@ -24,6 +24,14 @@ export function cropGeo(type) {
     k.ball(0.13, '#ffcf3d', 0.15, 0.95, 0.12, 1, 2, 1, 7);
     k.ball(0.12, '#ffcf3d', -0.14, 1.2, 0.08, 1, 1.9, 1, 7);
     k.cyl(0.0, 0.12, 0.35, '#e9c46a', 0, 1.83, 0, 0, 0, 0, 5);
+  } else if (type === 'berry') {
+    for (let i = 0; i < 5; i++) { const a = i * 1.26; k.ball(0.24, i % 2 ? '#4fa53c' : '#66bb4a', Math.cos(a) * 0.24, 0.22, Math.sin(a) * 0.24, 1, 0.75, 1, 6); }
+    k.ball(0.22, '#74c854', 0, 0.38, 0, 1.1, 0.7, 1.1, 6);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; k.ball(0.095, '#ff3f55', Math.cos(a) * 0.42, 0.3 + (i % 3) * 0.09, Math.sin(a) * 0.42, 1, 1.25, 1, 6); }
+  } else if (type === 'grape') {
+    k.cyl(0.05, 0.06, 1.5, WOOD2, 0, 0.75, 0, 0, 0, 0, 5).box(1.1, 0.07, 0.07, WOOD2, 0, 1.3, 0);
+    for (let i = 0; i < 5; i++) k.ball(0.26, i % 2 ? '#5aa93e' : '#77bf4a', (i - 2) * 0.23, 1.36 + (i % 2) * 0.12, (i % 3 - 1) * 0.1, 1, 0.75, 1, 6);
+    for (const [x, z] of [[-0.32, 0.12], [0.3, 0.14], [0, -0.16]]) for (let j = 0; j < 4; j++) k.ball(0.12 - j * 0.018, j % 2 ? '#8a4bc4' : '#7a3bb0', x + (j % 2) * 0.05, 1.08 - j * 0.13, z, 1, 1, 1, 6);
   } else {
     pumpkin(k, 0.46, 0, 0.36, 0);
     k.box(0.5, 0.03, 0.36, '#5aa93e', 0.5, 0.12, 0.25, 0.2, 0.5, 0.2);
@@ -64,6 +72,17 @@ export function itemGeo(type) {
   } else if (type === 'milk') {
     k.cyl(0.24, 0.24, 0.28, '#dfeaf2', 0, -0.06, 0).cyl(0.13, 0.24, 0.1, '#c6d6e2', 0, 0.13, 0).cyl(0.15, 0.15, 0.05, '#5cb8f0', 0, 0.2, 0);
     k.cyl(0.247, 0.247, 0.07, '#5cb8f0', 0, -0.06, 0);
+  } else if (type === 'bread') {
+    k.soft(0.74, 0.25, 0.38, 0.11, '#d9914a', 0, 0, 0);
+    for (const x of [-0.2, 0, 0.2]) k.box(0.05, 0.03, 0.24, '#f7d9a0', x, 0.125, 0, 0, 0.45, 0);
+  } else if (type === 'cake') {
+    k.cyl(0.29, 0.29, 0.13, '#e9b06a', 0, -0.08, 0, 0, 0, 0, 14).cyl(0.3, 0.3, 0.11, '#ff9fb8', 0, 0.04, 0, 0, 0, 0, 14).cyl(0.31, 0.31, 0.03, CREAM, 0, -0.02, 0, 0, 0, 0, 14);
+    for (let i = 0; i < 5; i++) k.ball(0.055, i % 2 ? '#fff' : '#ff3f55', Math.cos(i * 1.26) * 0.19, 0.12, Math.sin(i * 1.26) * 0.19, 1, 1, 1, 6);
+  } else if (type === 'berry' || type === 'grape') {
+    k.box(0.62, 0.17, 0.48, '#c98d55', 0, -0.02, 0).box(0.66, 0.05, 0.52, '#a8683c', 0, 0.05, 0);
+    for (let i = 0; i < 6; i++) k.ball(0.105, type === 'berry' ? (i % 2 ? '#ff3f55' : '#ff5d6c') : (i % 2 ? '#8a4bc4' : '#6f36a3'), (i % 3 - 1) * 0.19, 0.11, i < 3 ? -0.11 : 0.11, 1, 1, 1, 6);
+  } else if (type === 'juice') {
+    for (const x of [-0.17, 0.17]) k.cyl(0.13, 0.14, 0.22, '#9a4fd0', x, -0.05, 0, 0, 0, 0, 9).cyl(0.06, 0.12, 0.08, '#b57be0', x, 0.1, 0, 0, 0, 0, 9).cyl(0.07, 0.07, 0.05, '#ffd34a', x, 0.15, 0, 0, 0, 0, 8);
   } else if (type === 'pumpkin') pumpkin(k, 0.36, 0, 0, 0);
   else if (type === 'cash') {
     k.box(0.56, 0.07, 0.32, '#43c59e', 0, 0, 0);
@@ -73,7 +92,7 @@ export function itemGeo(type) {
 }
 
 // ---- people ----
-export function person({ shirt, pants, skin = '#f2bd93', hair = '#5b3426', hat = null, band = '#fff', tool = false, skirt = false }) {
+export function person({ shirt, pants, skin = '#f2bd93', hair = '#5b3426', hat = null, band = '#fff', tool = false, skirt = false, hatType = 'straw' }) {
   const g = new THREE.Group();
   const limb = (k, x, y) => { const m = k.mesh(); m.position.set(x, y, 0); g.add(m); return m; };
   const leg = () => kit().cyl(0.11, 0.1, 0.5, pants, 0, -0.25, 0).soft(0.2, 0.16, 0.32, 0.06, '#5a3a2e', 0, -0.52, 0.05);
@@ -91,7 +110,22 @@ export function person({ shirt, pants, skin = '#f2bd93', hair = '#5b3426', hat =
   b.ball(0.05, '#e99c7a', 0, 1.41, 0.31, 1, 0.8, 0.8, 8);
   b.ball(0.335, hair, 0, 1.54, -0.06, 1, 0.95, 0.95, 14);
   if (skirt || tool) b.ball(0.14, hair, 0, 1.3, -0.33, 1, 1.7, 0.9, 10);
-  if (hat) {
+  if (hat && hatType === 'cowboy') {
+    b.cyl(0.56, 0.5, 0.06, hat, 0, 1.72, 0, -0.08, 0, 0, 16).ball(0.13, hat, 0.5, 1.78, 0, 0.7, 0.8, 2.4, 7).ball(0.13, hat, -0.5, 1.78, 0, 0.7, 0.8, 2.4, 7);
+    b.cyl(0.21, 0.31, 0.36, hat, 0, 1.9, -0.03, 0, 0, 0, 12).cyl(0.32, 0.325, 0.08, band, 0, 1.77, -0.03, 0, 0, 0, 12);
+  } else if (hat && hatType === 'rain') {
+    b.cyl(0.36, 0.56, 0.2, hat, 0, 1.72, -0.05, -0.12, 0, 0, 16).ball(0.34, hat, 0, 1.78, -0.04, 1, 0.75, 1, 12).cyl(0.345, 0.36, 0.06, band, 0, 1.82, -0.04, -0.12, 0, 0, 14);
+  } else if (hat && hatType === 'chef') {
+    b.cyl(0.3, 0.3, 0.24, hat, 0, 1.82, -0.02, 0, 0, 0, 14);
+    for (let i = 0; i < 6; i++) b.ball(0.19, hat, Math.cos(i * 1.05) * 0.2, 2.02, Math.sin(i * 1.05) * 0.2 - 0.02, 1, 1, 1, 8);
+    b.ball(0.2, hat, 0, 2.1, -0.02, 1, 1, 1, 8);
+  } else if (hat && hatType === 'captain') {
+    b.cyl(0.43, 0.33, 0.17, hat, 0, 1.9, -0.02, -0.08, 0, 0, 16).cyl(0.335, 0.335, 0.13, band, 0, 1.77, -0.02, -0.08, 0, 0, 16);
+    b.box(0.42, 0.04, 0.24, '#22264a', 0, 1.72, 0.34, 0.25).ball(0.07, '#ffd34a', 0, 1.83, 0.33, 1, 1, 0.6, 7);
+  } else if (hat && hatType === 'crown') {
+    b.cyl(0.32, 0.29, 0.17, hat, 0, 1.82, -0.02, 0, 0, 0, 14);
+    for (let i = 0; i < 6; i++) b.cyl(0, 0.09, 0.2, hat, Math.cos(i * 1.05) * 0.26, 1.98, Math.sin(i * 1.05) * 0.26 - 0.02, 0, 0, 0, 5).ball(0.045, band, Math.cos(i * 1.05) * 0.315, 1.82, Math.sin(i * 1.05) * 0.315 - 0.02, 1, 1, 1, 6);
+  } else if (hat) {
     b.cyl(0.56, 0.58, 0.05, hat, 0, 1.7, -0.02, -0.1, 0, 0, 18);
     b.cyl(0.26, 0.33, 0.26, hat, 0, 1.83, -0.04, -0.1, 0, 0, 14);
     b.cyl(0.335, 0.34, 0.08, band, 0, 1.75, -0.03, -0.1, 0, 0, 14);
@@ -243,6 +277,63 @@ export function byre() {
   for (const [x, y] of [[-1.3, 0.35], [-0.5, 0.35], [-0.9, 0.95]]) k.soft(0.75, 0.58, 0.7, 0.12, STRAW, x, y, -0.8);
   return k.mesh(true, true);
 }
+export function dog() {
+  const k = kit(), c = '#e2a45c', w = '#fff3e0';
+  for (const x of [-0.13, 0.13]) for (const z of [-0.24, 0.22]) k.cyl(0.06, 0.06, 0.28, z > 0 ? w : c, x, 0.14, z, 0, 0, 0, 7);
+  k.soft(0.4, 0.36, 0.74, 0.15, c, 0, 0.42, 0).ball(0.17, w, 0, 0.42, 0.3, 1, 1, 0.8, 8);
+  k.ball(0.24, c, 0, 0.74, 0.42, 1, 0.95, 0.95, 12).ball(0.14, w, 0, 0.67, 0.6, 0.9, 0.75, 1.1, 9).ball(0.05, '#2c2230', 0, 0.72, 0.75, 1.2, 0.9, 0.8, 7);
+  for (const x of [-1, 1]) k.ball(0.11, '#a8683c', x * 0.22, 0.76, 0.38, 0.55, 1.5, 0.9, 7).ball(0.035, '#2c2230', x * 0.1, 0.8, 0.62, 1, 1.2, 0.7, 6);
+  return k.cyl(0.19, 0.19, 0.07, '#ff5a4a', 0, 0.58, 0.32, 0.9, 0, 0, 10).ball(0.05, '#ffd34a', 0, 0.5, 0.46, 1, 1, 1, 6).ball(0.08, c, 0, 0.66, -0.42, 0.8, 2, 0.8, 7).mesh();
+}
+export function bakery() { // open side faces +z
+  const k = kit(), wall = '#fff1d6';
+  k.box(2.8, 0.12, 2.3, WOOD2, 0, 0.06, 0).box(2.7, 1.9, 0.14, wall, 0, 1, -1.05);
+  for (const x of [-1.3, 1.3]) k.box(0.14, 1.9, 2.1, wall, x, 1, 0).box(0.18, 2, 0.18, '#ff8fa8', x, 1, 1.05);
+  k.box(3.1, 0.14, 1.6, '#c9566f', 0, 2.42, -0.62, -0.55);
+  for (let i = 0; i < 7; i++) k.box(0.44, 0.1, 1.5, i % 2 ? '#fffaf0' : '#ff8fa8', -1.32 + i * 0.44, 2.36, 0.72, 0.5);
+  k.box(3.2, 0.16, 0.24, wall, 0, 2.8, 0.04).box(0.5, 1.4, 0.5, '#b9675a', 0.9, 2.9, -0.7).box(0.62, 0.14, 0.62, wall, 0.9, 3.6, -0.7);
+  k.soft(1.2, 1, 0.8, 0.2, '#d98a6a', -0.5, 0.6, -0.55).cyl(0.3, 0.3, 0.06, '#4a2530', -0.5, 0.65, -0.13, HP).cyl(0.2, 0.2, 0.07, '#ffb03a', -0.5, 0.6, -0.12, HP);
+  k.box(0.9, 0.1, 0.6, WOOD, 0.7, 0.8, -0.4).box(0.8, 0.7, 0.5, WOOD2, 0.7, 0.42, -0.4).cyl(0.2, 0.2, 0.18, '#ff9fb8', 0.7, 0.95, -0.4);
+  return k.mesh(true, true);
+}
+export function press() {
+  const k = kit();
+  k.box(3, 0.16, 2.6, '#b58a94', 0, 0.08, 0).cyl(1.05, 0.95, 1.2, '#a8683c', 0, 0.8, 0, 0, 0, 0, 16);
+  for (const y of [0.45, 1.15]) k.cyl(1.07, 1.05, 0.12, '#7b3f6b', 0, y, 0, 0, 0, 0, 16);
+  k.cyl(0.92, 0.92, 0.08, '#7a3bb0', 0, 1.4, 0, 0, 0, 0, 14);
+  for (const x of [-1.2, 1.2]) k.box(0.22, 3, 0.26, CREAM, x, 1.5, 0);
+  k.box(2.9, 0.28, 0.34, CREAM, 0, 2.95, 0).cyl(0.75, 0.75, 0.16, WOOD2, 0, 1.75, 0, 0, 0, 0, 14).cyl(0.1, 0.1, 1.7, '#cfdbe6', 0, 2.6, 0);
+  return k.box(1.3, 0.1, 0.12, ROOF, 0, 3.4, 0, 0, 0.6).cyl(0.09, 0.09, 0.4, '#ffd34a', 0, 0.5, 1.1, HP).cyl(0.26, 0.2, 0.3, '#5cb8c4', 0, 0.3, 1.35).mesh(true, true);
+}
+export function boat() {
+  const g = new THREE.Group(), k = kit();
+  k.soft(5, 0.9, 1.9, 0.35, '#ff6f4e', 0, 0.25, 0).cyl(0.05, 0.95, 1.5, '#ff6f4e', 3.0, 0.32, 0, 0, 0, -HP, 14).box(5.1, 0.16, 2, CREAM, 0, 0.66, 0).box(4.4, 0.06, 1.5, '#d9a35c', 0, 0.75, 0);
+  k.box(1.2, 1, 1.2, CREAM, -1.6, 1.2, 0).box(1.45, 0.14, 1.45, '#2f8f9d', -1.6, 1.76, 0).cyl(0.2, 0.2, 0.06, '#5cb8f0', -1.6, 1.25, 0.61, HP);
+  k.cyl(0.08, 0.1, 4, WOOD2, 0.3, 2.6, 0).box(2.6, 0.09, 0.09, WOOD2, 0.6, 1.5, 0).ball(0.13, '#ffd34a', 0.3, 4.65, 0);
+  const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 2.7)]);
+  k.add(new THREE.ExtrudeGeometry(tri, { depth: 0.05, bevelEnabled: false }), CREAM, 0.42, 1.62, 0);
+  k.add(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(-1.1, 0), new THREE.Vector2(0, 2.2)]), { depth: 0.05, bevelEnabled: false }), '#ffd34a', 0.18, 1.9, 0);
+  g.add(k.mesh(true, true)); return g;
+}
+export function dock() {
+  const k = kit();
+  for (let i = 0; i < 12; i++) k.box(0.92, 0.14, 2.2, i % 2 ? '#c08a56' : '#cd9862', -5.5 + i, -0.02, 8.3);
+  for (const x of [-5.9, -2, 2, 5.9]) k.cyl(0.17, 0.17, 1.1, WOOD2, x, 0.2, 9.4, 0, 0, 0, 8).ball(0.18, CREAM, x, 0.78, 9.4, 1, 0.6, 1, 8);
+  k.soft(9, 0.75, 0.9, 0.1, CREAM, 0, 0.38, 6.7).soft(9.3, 0.16, 1.15, 0.07, '#ff8a5c', 0, 0.8, 6.7);
+  return k.mesh(true, true);
+}
+export function lighthouse() {
+  const g = new THREE.Group(), k = kit();
+  k.cyl(2.3, 2.7, 0.6, '#a79da5', 0, 0.3, 0, 0, 0, 0, 14);
+  for (let i = 0; i < 5; i++) k.cyl(1.32 - i * 0.12, 1.44 - i * 0.12, 1.3, i % 2 ? '#fff6ea' : '#ff5a4a', 0, 1.2 + i * 1.3, 0, 0, 0, 0, 16);
+  k.cyl(1.15, 1.15, 0.16, '#4a5a78', 0, 7.15, 0, 0, 0, 0, 16).cyl(0.62, 0.62, 1, '#ffe98a', 0, 7.7, 0, 0, 0, 0, 12).cyl(0.05, 0.95, 0.8, '#ff5a4a', 0, 8.6, 0, 0, 0, 0, 14).ball(0.13, '#ffd34a', 0, 9.05, 0);
+  k.box(0.7, 1.2, 0.2, '#4a5a78', 0, 1.1, 1.4, -0.08);
+  g.add(k.mesh(true, true));
+  const m = new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }), beam = new THREE.Group();
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.ConeGeometry(1.5, 9, 14, 1, true).rotateZ(s * HP).translate(s * 4.6, 0, 0), m); beam.add(b); }
+  beam.position.y = 7.7; g.add(beam);
+  return { g, beam };
+}
 export const trough = () => kit().box(1.9, 0.1, 0.6, WOOD2, 0, 0.25, 0).box(1.9, 0.34, 0.09, WOOD, 0, 0.4, 0.3).box(1.9, 0.34, 0.09, WOOD, 0, 0.4, -0.3)
   .box(0.1, 0.42, 0.7, WOOD2, -0.95, 0.38, 0).box(0.1, 0.42, 0.7, WOOD2, 0.95, 0.38, 0).box(0.14, 0.25, 0.5, WOOD2, -0.7, 0.12, 0).box(0.14, 0.25, 0.5, WOOD2, 0.7, 0.12, 0).mesh();
 
@@ -272,12 +363,12 @@ export function scenery() {
     else k.ball(1.25 * s, '#5fb344', x, 2.3 * s, z, 1, 0.95, 1, 9).ball(0.9 * s, '#79c852', x + 0.7 * s, 2.0 * s, z + 0.3, 1, 1, 1, 8).ball(0.8 * s, '#79c852', x - 0.6 * s, 2.7 * s, z - 0.2, 1, 1, 1, 8);
   };
   let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) {
-    const x = -46 + rnd() * 92, z = -46 + rnd() * 40, s = 0.8 + rnd() * 0.7, p = rnd() < 0.4;
-    const inWheat = Math.abs(x) < 12.5 && z > -30, inSide = Math.abs(x) < 30.5 && z > -10, fairSpot = Math.hypot(x + 19, z + 17) < 8 || (x > 8 && x < 30.5 && z > -26.5);
+  for (let i = 0; i < 150; i++) {
+    const x = -84 + rnd() * 130, z = -46 + rnd() * 40, s = 0.8 + rnd() * 0.7, p = rnd() < 0.4;
+    const inWheat = Math.abs(x) < 12.5 && z > -30, inSide = Math.abs(x) < 30.5 && z > -10, fairSpot = Math.hypot(x + 19, z + 17) < 8 || (x > 8 && x < 30.5 && z > -26.5) || (x < -28.5 && x > -64 && z > -24.5);
     if (!inWheat && !inSide && !fairSpot) tree(x, z, s, p);
   }
-  for (const [x, z] of [[-13, 10], [-18, 11.5], [-25, 10.2], [-33, 6], [-33, -2], [31.5, -6], [33, 4]]) tree(x, z, 0.95, x % 2 === 0);
+  for (const [x, z] of [[-13, 10], [-18, 11.5], [-25, 10.2], [31.5, -6], [33, 4]]) tree(x, z, 0.95, x % 2 === 0);
   // hay bales, crates and a low stone wall by the road
   for (const [x, z, a] of [[-9.6, 9.3, 0.3], [-10.6, 10.4, 1], [10.4, 9.4, -0.3]]) k.soft(1.2, 0.8, 0.85, 0.14, STRAW, x, 0.4, z, 0, a).box(0.14, 0.83, 0.88, '#d98f2b', x, 0.4, z, 0, a);
   for (const [x, y, z] of [[-8.2, 0.35, 5.6], [-8.2, 1.02, 5.65]]) k.box(0.7, 0.66, 0.7, '#d99a52', x, y, z, 0, y, 0).box(0.74, 0.12, 0.74, WOOD2, x, y + 0.28, z, 0, y, 0);

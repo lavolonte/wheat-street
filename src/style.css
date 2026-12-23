@@ -31,7 +31,6 @@ h1 span{display:block}h1 span+span{margin-left:.45em}
 #blurb{margin:auto 0 14px;color:#fff;font-size:21px;text-shadow:0 2px 6px var(--ink)}
 h2{margin:0;font-weight:800;font-size:27px;line-height:1.1}
 #shop{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:var(--cream);border-radius:26px;padding:18px 14px 14px;box-shadow:0 6px 0 #4a254050;animation:rise .22s ease-out}
-#shop h2{padding:0 6px 10px}
 @keyframes rise{from{translate:0 40px;opacity:0}}
 #ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .up{background:var(--mint2);color:#fff;border-radius:18px;padding:12px 6px 9px;box-shadow:0 5px 0 #125a45;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;line-height:1.15;min-height:134px}
@@ -40,10 +39,28 @@ h2{margin:0;font-weight:800;font-size:27px;line-height:1.1}
 .up[disabled]{background:#e3d2b4;color:#6b4a5e;box-shadow:0 5px 0 #c9b48f;cursor:default;transform:none}
 #card{position:absolute;inset:0;display:grid;place-items:center;background:#4a254099;padding:16px}
 #card>div{width:min(400px,100%);background:var(--cream);border-radius:28px;padding:28px 22px 24px;text-align:center;box-shadow:0 8px 0 #4a254070}
-#card p{margin:10px 0 18px}
+#cardP{margin:10px 0 18px}
 #cardB{display:grid;gap:12px}
 #cardB button{min-height:52px;border-radius:16px;padding:5px 14px 0;font-weight:800;font-size:18px;background:#eedbb8}
 #cardB button.main{background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--coral2)}
+#goals{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(72px + env(safe-area-inset-top));width:48px;height:48px;border-radius:24px;padding:0;display:grid;place-items:center;background:var(--cream);box-shadow:0 4px 0 #4a254040}
+#goals.dot::after{content:"";position:absolute;right:-1px;top:-1px;width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid var(--cream)}
+#title:not([hidden])~#goals{display:none}
+#tabs{display:flex;gap:8px;padding-bottom:12px}
+#tabs button{flex:1;height:44px;border-radius:14px;background:#eedbb8;font-weight:800;padding:4px 6px 0}
+#tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+.up canvas{width:54px;height:54px}
+#ups.clothes .up{min-height:112px;gap:1px;padding-top:7px}#ups.clothes .up b{font-size:18px}
+#ups.pet{grid-template-columns:minmax(0,1fr)}
+.goals{display:grid;gap:10px;text-align:left}
+.goals>div{display:flex;align-items:center;gap:10px;background:#fbe8c4;border-radius:18px;padding:8px 10px}
+.goals canvas{width:48px;height:48px;flex:none}
+.goals>div>div{flex:1;line-height:1.2}
+.goals u{display:block;height:10px;border-radius:5px;background:#e0c795;margin:5px 0 3px;overflow:hidden}
+.goals i{display:block;height:100%;background:var(--mint)}
+.goals small{font-size:14px}
+.goals button{min-width:76px;height:46px;border-radius:14px;background:#eedbb8;font-weight:800;padding:4px 8px 0;flex:none}
+.goals button.main{background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}
 @media(max-width:420px){#task{font-size:15px;padding-inline:14px}#hud{gap:7px}}
 @media(max-height:480px){#title{padding-block:20px}.up{min-height:104px}h1 span{display:inline}h1 span+span{margin-left:.2em}h1{font-size:min(12vw,28vh)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
