@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Wheat Street</string>
-    <string name="title_activity_main">Wheat Street</string>
-    <string name="package_name">com.leefarm.wheatstreet</string>
-    <string name="custom_url_scheme">com.leefarm.wheatstreet</string>
+    <string name="app_name">Blue Street Farm</string>
+    <string name="title_activity_main">Blue Street Farm</string>
+    <string name="package_name">com.leefarm.bluestreetfarm</string>
+    <string name="custom_url_scheme">com.leefarm.bluestreetfarm</string>
 </resources>

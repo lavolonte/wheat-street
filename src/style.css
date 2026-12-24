@@ -28,8 +28,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .big{background:var(--coral);color:#fff;font-weight:800;font-size:28px;padding:15px 52px 9px;border-radius:20px;box-shadow:0 7px 0 var(--coral2)}
 .big:active,.up:active{transform:translateY(4px);box-shadow:0 2px 0 var(--coral2)}
 #title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(8vh + env(safe-area-inset-top)) 16px calc(9vh + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#4a254000 45%,#4a2540a0)}
-h1{margin:0;font-weight:800;font-size:clamp(68px,min(23vw,20vh),150px);line-height:.8;color:var(--cream);transform:rotate(-4deg);text-shadow:0 .03em 0 var(--coral),0 .06em 0 var(--coral),0 .09em 0 var(--coral2),0 .14em .1em #4a254090}
-h1 span{display:block}h1 span+span{margin-left:.45em}
+h1{margin:0;font-weight:800;font-size:clamp(60px,min(23vw,15vh),130px);line-height:.8;color:var(--cream);transform:rotate(-4deg);text-shadow:0 .03em 0 #3b9be8,0 .06em 0 #3b9be8,0 .09em 0 #1f5fae,0 .14em .1em #4a254090}
+h1 span{display:block}h1 span+span{margin-left:.45em}h1 span+span+span{margin-left:.1em}
 #blurb{margin:auto 0 14px;color:#fff;font-size:21px;text-shadow:0 2px 6px var(--ink)}
 h2{margin:0;font-weight:800;font-size:27px;line-height:1.1}
 #shop{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:var(--cream);border-radius:26px;padding:18px 14px 14px;box-shadow:0 6px 0 #4a254050;animation:rise .22s ease-out}
@@ -106,5 +106,5 @@ body:has(#title:not([hidden])) :is(#goals,#map){display:none}
 .goals button{min-width:76px;height:46px;border-radius:14px;background:#eedbb8;font-weight:800;padding:4px 8px 0;flex:none}
 .goals button.main{background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}
 @media(max-width:420px){#task{font-size:15px;padding-inline:14px}#hud{gap:7px}}
-@media(max-height:480px){#title{padding-block:20px}.up{min-height:104px}h1 span{display:inline}h1 span+span{margin-left:.2em}h1{font-size:min(12vw,28vh)}}
+@media(max-height:480px){#title{padding-block:20px}.up{min-height:104px}h1 span{display:inline}h1 span+span,h1 span+span+span{margin-left:.2em}h1{font-size:min(9.5vw,28vh)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

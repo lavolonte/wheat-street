@@ -41,7 +41,7 @@ for (const f of splashes) {
   await q.waitForTimeout(60); await q.screenshot({ path: f });
 }
 await q.setViewportSize({ width: 1024, height: 500 });
-await q.setContent(`<style>${font}h1{margin:0;font:800 150px/.82 Grandstander;color:#fff4dc;transform:rotate(-4deg);text-shadow:0 5px 0 #d24a2e,0 10px 0 #d24a2e,0 15px 0 #4a2540}</style><body style="margin:0;height:500px;overflow:hidden;background:linear-gradient(#ffb35c 0 68%,#7cc04b 68%);position:relative"><h1 style="position:absolute;left:60px;top:120px">Wheat<br>&nbsp;Street</h1><img src="${hero}" style="position:absolute;right:20px;top:-10px;height:510px">`);
+await q.setContent(`<style>${font}h1{margin:0;font:800 140px/.82 Grandstander;color:#fff4dc;transform:rotate(-4deg);text-shadow:0 5px 0 #3b9be8,0 10px 0 #3b9be8,0 15px 0 #1f5fae}</style><body style="margin:0;height:500px;overflow:hidden;background:linear-gradient(#ffb35c 0 68%,#7cc04b 68%);position:relative"><h1 style="position:absolute;left:60px;top:72px">Blue<br>&nbsp;Street<br>Farm</h1><img src="${hero}" style="position:absolute;right:20px;top:-10px;height:510px">`);
 await q.evaluate(() => document.fonts.ready); await q.waitForTimeout(200); await q.screenshot({ path: 'store/feature-1024x500.png' });
 // phone screenshots, 1080 x 1920
 await p.click('#play');

@@ -1033,7 +1033,7 @@ function built(id) {
   if (id === 'snow') { look = { x: -3, z: -43, t: 4.5 }; say(eaters[1].head, 'Yes, I am real.'); }
   if (id === 'harbour') look = { x: -37, z: 1, t: 4.5 };
   if (id === 'light') { look = { x: -48, z: -8, t: 4.5 }; setTimeout(() => card('The lighthouse is lit!', 'Your farms run from the wheat fields to the sea. Boats now pay double, and there are new goals every day.', [['Keep farming', () => closeCard(), true]]), 4200); }
-  if (id === 'fair') { S.fairSeen = true; look = { x: -15, z: -13, t: 4 }; setTimeout(() => card('The fair is open!', `You brought Wheat Street back to life. Customers now pay ${FAIR_BONUS === 2 ? 'double' : FAIR_BONUS + '×'}, and there is a new place to save up for: the harbour farm.`, [['Keep farming', () => closeCard(), true]]), 3600); }
+  if (id === 'fair') { S.fairSeen = true; look = { x: -15, z: -13, t: 4 }; setTimeout(() => card('The fair is open!', `You brought Blue Street Farm back to life. Customers now pay ${FAIR_BONUS === 2 ? 'double' : FAIR_BONUS + '×'}, and there is a new place to save up for: the harbour farm.`, [['Keep farming', () => closeCard(), true]]), 3600); }
 }
 let look = null;
 

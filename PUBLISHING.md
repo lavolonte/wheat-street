@@ -1,8 +1,8 @@
-# Putting Wheat Street online
+# Putting Blue Street Farm online
 
 ## Before any app store
-1. **Check the name.** Search both stores for "Wheat Street" and make sure nobody is using it for a game.
-2. **App ID:** `com.leefarm.wheatstreet`, already set everywhere. It is permanent once published.
+1. **Check the name.** Search both stores for "Blue Street Farm" and make sure nobody is using it for a game.
+2. **App ID:** `com.leefarm.bluestreetfarm`, already set everywhere. It is permanent once published.
 3. **Support and privacy pages** are in `docs/`. Their links are in `store/listing.md`.
 
 ## Easiest: itch.io (free, no review)
@@ -13,10 +13,10 @@
 ## Google Play ($25 once)
 1. Install Android Studio, then run `npm install` and `npm run sync`.
 2. Make a signing key and keep a backup. You need it for every update:
-   `keytool -genkey -v -keystore android/wheatstreet.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+   `keytool -genkey -v -keystore android/bluestreetfarm.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
 3. Create `android/keystore.properties`:
    ```
-   storeFile=wheatstreet.jks
+   storeFile=bluestreetfarm.jks
    storePassword=...
    keyAlias=upload
    keyPassword=...

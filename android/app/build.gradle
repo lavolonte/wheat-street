@@ -16,10 +16,10 @@ android {
             }
         }
     }
-    namespace = "com.leefarm.wheatstreet"
+    namespace = "com.leefarm.bluestreetfarm"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.leefarm.wheatstreet"
+        applicationId "com.leefarm.bluestreetfarm"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

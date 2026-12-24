@@ -1,6 +1,6 @@
-# Wheat Street privacy policy
+# Blue Street Farm privacy policy
 
-Wheat Street does not collect, send or share any personal information.
+Blue Street Farm does not collect, send or share any personal information.
 
 Your farm's progress and stage stars are saved only on your own device. Choosing "Start a new farm", or deleting the app, removes that saved farm.
 

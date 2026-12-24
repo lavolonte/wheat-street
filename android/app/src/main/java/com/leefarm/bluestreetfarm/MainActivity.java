@@ -1,4 +1,4 @@
-package com.leefarm.wheatstreet;
+package com.leefarm.bluestreetfarm;
 
 import com.getcapacitor.BridgeActivity;
 

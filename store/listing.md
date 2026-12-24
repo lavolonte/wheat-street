@@ -1,6 +1,6 @@
 # Store listing text
 
-**Name** (30 max): Wheat Street
+**Name** (30 max): Blue Street Farm
 
 **Short description / subtitle**
 - Google Play (80 max): Cut wheat, stack it sky-high, sell it and bring an old farm back to life.
